@@ -1,0 +1,33 @@
+#!/bin/sh
+# Checks a commit message: a conventional commit header, and no mention of an AI assistant (no Co-Authored-By trailer,
+# no "Generated with" line). Installed by `npm run hooks`; the CI runs it on every commit of a pull request.
+# Usage: .githooks/commit-msg <file of the message>
+
+file="$1"
+# Lines that git strips (comments and the diff of `commit -v`) do not count.
+message=$(sed -e '/^# ------------------------ >8 ------------------------/,$d' -e '/^#/d' "$file")
+header=$(printf '%s\n' "$message" | sed -n '/[^[:space:]]/{p;q;}')
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  $header" >&2
+  exit 1
+}
+
+case "$header" in
+  'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) ;;
+  *)
+    printf '%s' "$header" |
+      grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: [^ ].*$' ||
+      fail 'the header must be a conventional commit, such as "feat: ...", "fix(layout): ..." or "docs: ...".'
+    [ "${#header}" -le 100 ] || fail 'the header must not be longer than 100 characters.'
+    ;;
+esac
+
+# File names of the agent instructions are allowed; any other mention of an assistant is not.
+if printf '%s\n' "$message" |
+  sed -E 's/(CLAUDE|AGENTS|GEMINI)\.md//g; s/\.(claude|codex)([^a-z]|$)/\2/g' |
+  grep -Eiq '\b(claude|anthropic|openai|chatgpt|copilot|gemini|codex|llm)\b|\bAI[- ](assisted|generated)|🤖'; then
+  echo 'commit-msg: no mention of an AI assistant in commit messages (trailer, attribution or name).' >&2
+  exit 1
+fi

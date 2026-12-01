@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "Event timeline",
+  "id": "kentrow-eventtimeline-panel",
+  "info": {
+    "keywords": ["panel", "timeline", "events", "incident", "alerts", "annotations", "gantt", "lanes", "observability"],
+    "description": "Discrete events, instant or with a duration, on a time axis in lanes, with overlaps stacked: an incident story, a job schedule, the life of a site.",
+    "author": {
+      "name": "Kentrow",
+      "url": "https://github.com/Kentrow"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [
+      {
+        "name": "Source code",
+        "url": "https://github.com/Kentrow/grafana-eventtimeline-panel"
+      },
+      {
+        "name": "Report a bug",
+        "url": "https://github.com/Kentrow/grafana-eventtimeline-panel/issues"
+      }
+    ],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=12.4.0",
+    "plugins": []
+  }
+}

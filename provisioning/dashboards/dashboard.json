@@ -1,0 +1,44 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {},
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,title,lane\n2026-10-30T10:00:00Z,Manual configuration change,Config\n2026-10-30T10:06:00Z,WAN saturated,Alerts"
+        }
+      ],
+      "title": "Event timeline",
+      "type": "kentrow-eventtimeline-panel"
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["event-timeline"],
+  "time": { "from": "2026-10-30T09:30:00.000Z", "to": "2026-10-30T11:00:00.000Z" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Event timeline e2e",
+  "uid": "event-timeline-e2e",
+  "version": 1
+}

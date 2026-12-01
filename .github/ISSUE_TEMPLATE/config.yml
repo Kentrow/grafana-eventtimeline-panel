@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: User documentation
+    url: https://grafana.com/grafana/plugins/kentrow-eventtimeline-panel/
+    about: Data contract, options, recipes for Prometheus, Loki, SQL and CSV, troubleshooting.
+  - name: Report a security vulnerability
+    url: https://github.com/Kentrow/grafana-eventtimeline-panel/security/advisories/new
+    about: Privately, not in a public issue.
