@@ -1,0 +1,93 @@
+{
+  "frames": [
+    {
+      "schema": {
+        "refId": "B",
+        "meta": {
+          "type": "log-lines",
+          "typeVersion": [0, 0],
+          "preferredVisualisationType": "logs",
+          "custom": {
+            "frameType": "LabeledTimeValues"
+          }
+        },
+        "fields": [
+          {
+            "name": "labels",
+            "type": "other",
+            "typeInfo": {
+              "frame": "json.RawMessage"
+            }
+          },
+          {
+            "name": "Time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            }
+          },
+          {
+            "name": "Line",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            }
+          },
+          {
+            "name": "tsNs",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            }
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            }
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [
+            {
+              "job": "syslog",
+              "host": "fw-marseille"
+            },
+            {
+              "job": "syslog",
+              "host": "fw-marseille",
+              "detected_level": "error"
+            },
+            {
+              "job": "syslog",
+              "host": "fw-marseille",
+              "level": "info"
+            },
+            {
+              "job": "syslog",
+              "host": "fw-marseille",
+              "detected_level": "warn"
+            }
+          ],
+          [1793356862000, 1793354791000, 1793354405000, 1793354404000],
+          [
+            "msg=\"configuration changed\" user=pipeline interface=ge-0/0/1 qos=wan-default",
+            "level=error msg=\"interface ge-0/0/1 output drops above threshold\" drops=18234",
+            "level=info msg=\"commit complete\"\nconfiguration revision 1042 saved to flash",
+            "level=warn msg=\"configuration changed\" user=jdupont interface=ge-0/0/1 qos=test-lab"
+          ],
+          ["1793356862000000000", "1793354791000000000", "1793354405000000000", "1793354404000000000"],
+          [
+            "1793356862000000000_0c6b5e47",
+            "1793354791000000000_77de3a90",
+            "1793354405000000000_4f2a9c11",
+            "1793354404000000000_8b1c0d2e"
+          ]
+        ]
+      }
+    }
+  ]
+}

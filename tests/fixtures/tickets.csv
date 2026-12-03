@@ -1,0 +1,3 @@
+number,opened_at,closed_at,title,priority,url
+INC0012345,2026-10-30T10:12:00Z,2026-10-30T11:05:00Z,INC0012345 Calls dropping at the Marseille site,1 - Critical,https://servicenow.example.net/incident.do?number=INC0012345
+INC0012351,2026-10-30T10:25:00Z,,INC0012351 Slow CRM in Marseille,3 - Moderate,https://servicenow.example.net/incident.do?number=INC0012351

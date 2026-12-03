@@ -38,6 +38,16 @@ plugin supports; set `GRAFANA_VERSION` to try another one.
   `webpack.config.ts` does.
 - The user documentation is `src/README.md`, the page of the plugin in the catalog.
 
+## Test data
+
+`tests/fixtures/` holds the reference data sets of the unit tests, loaded by `src/testing/fixtures.ts`:
+
+- `name.csv`: a table as the TestData CSV content scenario gives it (ISO dates are time fields, numbers are number
+  fields, empty cells are null), its refId named after the file. A directory holds one CSV per query.
+- `name.json`: the frames of a query result, as `/api/ds/query` returns them, such as the Loki log lines of
+  `loki-syslog.json`.
+- `annotations-*.json`: annotations as `/api/annotations` returns them, made into the frame that a panel receives.
+
 ## Commit messages
 
 [Conventional commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `perf:`,
