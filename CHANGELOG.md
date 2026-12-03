@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-03)
+
+- First signed release, with the attestation of its build provenance.
+
 ## 1.0.1 (2026-12-03)
 
 - The final logo.
