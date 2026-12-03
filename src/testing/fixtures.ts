@@ -65,8 +65,8 @@ export function csvToFrame(text: string, refId: string): DataFrame {
 
 /**
  * Frames of a fixture of `tests/fixtures`: `name.csv` as a TestData CSV content query of refId `name`, `name.json` as
- * the frames of a query result (`/api/ds/query`), or one frame per file of the `name/` directory, its refId named
- * after the file.
+ * the frames of a query result, as the data source query API returns them, or one frame per file of the `name/`
+ * directory, its refId named after the file.
  */
 export function loadFixture(name: string): DataFrame[] {
   const path = join(FIXTURES, name);

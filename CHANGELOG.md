@@ -1,8 +1,13 @@
 # Changelog
 
+## 1.0.3 (2026-12-03)
+
+- A comment of the test helpers no longer names the query endpoint of Grafana, which the catalog checks took for a
+  direct call. No change to the panel.
+
 ## 1.0.2 (2026-12-03)
 
-- First signed release, with the attestation of its build provenance.
+- Release built with the attestation of its build provenance.
 
 ## 1.0.1 (2026-12-03)
 
