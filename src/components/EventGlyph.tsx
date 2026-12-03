@@ -24,6 +24,8 @@ interface Props {
   icon?: IconName;
   /** Room right of a dot for its title, in px; none in the compact mode. */
   labelRoom?: number;
+  /** Drawn over the last row of a full lane: no title, which would cover those of the others. */
+  overflow?: boolean;
 }
 
 /** Average width of a character at 12 px, in px: the text is not measured. */
@@ -51,11 +53,26 @@ const GlyphIcon = ({ name, x, y, color }: { name: IconName; x: number; y: number
  * fits, and of a dot right of it in the detailed mode. Focusable, for the keyboard.
  */
 export const EventGlyph = React.memo(
-  ({ index, box, color, title, delta, label, open, masks, textColor, labelColor, icon, labelRoom }: Props) => {
+  ({
+    index,
+    box,
+    color,
+    title,
+    delta,
+    label,
+    open,
+    masks,
+    textColor,
+    labelColor,
+    icon,
+    labelRoom,
+    overflow,
+  }: Props) => {
     const { x, y, w, h, point } = box;
     const withIcon = icon && h >= ICON_SIZE + 2;
     if (point) {
-      const text = labelRoom !== undefined && labelRoom > 0 ? fitWithDelta(title, delta, labelRoom - 6) : undefined;
+      const text =
+        !overflow && labelRoom !== undefined && labelRoom > 0 ? fitWithDelta(title, delta, labelRoom - 6) : undefined;
       return (
         <g data-testid="event" data-event={index} data-icon={icon} role="img" aria-label={label} tabIndex={0}>
           <circle cx={x + w / 2} cy={y + h / 2} r={h / 2} fill={color} />
@@ -73,7 +90,13 @@ export const EventGlyph = React.memo(
     const iconRoom = withIcon && w > 24 ? ICON_SIZE + 4 : 0;
     const room = w - 2 * TEXT_PADDING - iconRoom;
     const full = delta ? `${title} · ${delta}` : title;
-    const text = full.length * CHAR_WIDTH <= room ? full : title.length * CHAR_WIDTH <= room ? title : undefined;
+    const text = overflow
+      ? undefined
+      : full.length * CHAR_WIDTH <= room
+        ? full
+        : title.length * CHAR_WIDTH <= room
+          ? title
+          : undefined;
     return (
       <g
         data-testid="event"

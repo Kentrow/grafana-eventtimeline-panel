@@ -10,11 +10,14 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint --cache .",
     "lint:fix": "npm run lint -- --fix && prettier --write --list-different .",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=chromium",
     "server": "docker compose up --build",
     "sign": "sign-plugin",
     "hooks": "git config core.hooksPath .githooks",
-    "dashboards": "node scripts/generate-dashboards.mjs"
+    "dashboards": "node scripts/generate-dashboards.mjs",
+    "fixtures": "node scripts/generate-fixtures.mjs",
+    "e2e:visual": "node scripts/visual.mjs",
+    "e2e:visual:update": "node scripts/visual.mjs --update-snapshots"
   },
   "author": "Kentrow",
   "license": "Apache-2.0",

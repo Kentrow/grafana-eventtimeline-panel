@@ -17,8 +17,9 @@ npm run server     # Grafana on http://localhost:3000, Prometheus on :9090, fake
 npm run typecheck
 npm run lint
 npm run test       # unit tests, watch mode; npm run test:ci for one run
-npm run test:perf  # performance budgets, run apart and in band
-npm run e2e        # Playwright tests against the running server
+npm run test:perf  # performance budgets of large.csv, run apart and in band
+npm run e2e        # Playwright tests against the running server, memory over 100 refreshes included
+npm run e2e:visual # screenshots of the incident story compared with their baselines, in Docker
 ```
 
 Changes to `src/plugin.json` need a restart of the Grafana server. The server runs the oldest Grafana version the
@@ -52,10 +53,29 @@ plugin supports; set `GRAFANA_VERSION` to try another one.
 read from the raw evaluations of Prometheus, which the series mode must match within a step. To capture it again,
 let `npm run server` run for half an hour or more, then run `node scripts/capture-prometheus-fixture.mjs`.
 
+`large.csv`, 5000 events in 8 lanes over a day, is written by `npm run fixtures` for the performance budgets of the
+specification: 2000 events drawn in less than 150 ms, 5000 in less than 400 ms, the layout and the groups computed
+again in less than 50 ms, and the pointer followed within a frame (`src/performance.perf.test.tsx`), and no memory
+growth over 100 refreshes (`tests/perf.spec.ts`).
+
 `npm run dashboards` writes the provisioned dashboards from the fixtures, as TestData queries:
 `incident-story.json`, the demo; `dashboard.json`, the dashboard of the e2e tests; `series.json`, the `ALERTS` fixture
 played back as raw frames; and `live.json`, the Prometheus recipes on the live metrics of `dev/exporter`, whose links
-saturate and ports go down now and then, and the alerts of `dev/rules.yml`. Never edit
+saturate and ports go down now and then, and the alerts of `dev/rules.yml`; `annotations.json` and `perf.json` serve the
+e2e tests of the Annotations lane and of the memory.
+
+## Screenshots and visual tests
+
+The catalog shows the screenshots of `src/img/` listed in `src/plugin.json`. Retake them when the drawing changes, with
+`node scripts/screenshots.mjs`, from the dev stack running for an hour or more (`npm run build && npm run server`), so
+that the live dashboard has alerts.
+
+`tests/visual.spec.ts` compares the incident story, the card and the drawer of an event, in the dark and light themes,
+with the baselines of `tests/visual.spec.ts-snapshots/`. Text is rendered differently from one system to another, so
+`npm run e2e:visual` runs them in the Playwright image of Docker, joined to the network of the Grafana container:
+start the server first. When the drawing changes on purpose, write the baselines again with
+`npm run e2e:visual:update`, look at the new images and commit them with the change. When the CI job fails, its
+`visual-differences` artifact holds the expected, actual and diff images. Never edit
 `provisioning/dashboards/*.json` by hand: change `scripts/generate-dashboards.mjs` and run it. The CI fails when the
 committed dashboards differ from what the script writes.
 

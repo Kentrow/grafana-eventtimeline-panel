@@ -320,12 +320,21 @@ const annotations = dashboard('event-timeline-annotations', 'Event timeline anno
   panel(1, 'Deployments and annotations', { h: 8, w: 24, x: 0, y: 0 }, { fixture: 'deployments' }),
 ]);
 
+/** large.csv, 5000 events over a day: the memory test of the e2e tests refreshes it a hundred times. */
+const perf = dashboard(
+  'event-timeline-perf',
+  'Event timeline performance',
+  [panel(1, '5000 events', { h: 12, w: 24, x: 0, y: 0 }, { fixture: 'large' })],
+  { time: { from: '2026-10-30T00:00:00.000Z', to: '2026-10-31T00:00:00.000Z' } }
+);
+
 for (const [file, content] of [
   ['incident-story.json', incidentStory],
   ['dashboard.json', e2e],
   ['live.json', live],
   ['series.json', series],
   ['annotations.json', annotations],
+  ['perf.json', perf],
 ]) {
   writeFileSync(join(DASHBOARDS, file), `${JSON.stringify(content, null, 2)}\n`);
 }

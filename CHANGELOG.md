@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0 (2026-12-03)
+
+- Catalog page: quick start, data contract, modes of a query, colours, lanes and markers, interactions, options,
+  recipes for Prometheus, Loki, SQL, GitLab, GLPI and ServiceNow, annotations and markers from variables, and
+  troubleshooting. Screenshots and a logo.
+- Options saved by an older version are brought to the current shape, and options of a wrong shape, edited by hand in
+  the panel JSON, fall back to their defaults instead of breaking the panel.
+- Thousands of events are drawn faster: 5000 in less than 400 ms, the time of each one written without the time zone
+  library, and the contrast of each colour computed once.
+- Bars beyond the rows of a full lane, drawn over its last row, no longer write their title over the others.
+- Performance budgets and memory over 100 refreshes measured in automated tests; visual tests of both themes.
+
 ## 0.3.0 (2026-12-03)
 
 - Dots too close to be told apart are grouped into one, with their count and the colour of their highest severity; it

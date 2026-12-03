@@ -1,14 +1,6 @@
 import React, { useCallback, useId, useMemo, useState } from 'react';
 import { css } from '@emotion/css';
-import {
-  dateTimeForTimeZone,
-  dateTimeFormat,
-  GrafanaTheme2,
-  IconName,
-  isIconName,
-  LinkModel,
-  PanelProps,
-} from '@grafana/data';
+import { dateTimeForTimeZone, GrafanaTheme2, IconName, isIconName, LinkModel, PanelProps } from '@grafana/data';
 import { ContextMenu, linkModelToContextMenuItems, MenuItem, Portal, useStyles2, useTheme2 } from '@grafana/ui';
 import { eventColors } from './colors';
 import { DetailDrawer, DrawerContent } from './DetailDrawer';
@@ -24,13 +16,14 @@ import { useCrosshair } from './useCrosshair';
 import { Target, useTimelineInteractions } from './useTimelineInteractions';
 import { WarningIndicator } from './WarningIndicator';
 import { resolveMarkers } from '../data/markers';
+import { sanitizeOptions } from '../migrations';
 import { normalize } from '../data/normalize';
 import { Cluster, clusterPoints, severityRank } from '../layout/cluster';
 import { GlyphBox, glyphBoxes, labelRooms } from '../layout/geometry';
 import { assignLanes, labelColumnWidth, stackLanes } from '../layout/lanes';
 import { Hidden, isShown, legendEntries } from '../layout/legend';
 import { timeScale, timeTicks } from '../layout/scale';
-import { formatDelta } from '../utils/format';
+import { formatDelta, timeFormatter } from '../utils/format';
 import { DEFAULT_OPTIONS, EventTimelineOptions, OpenEnds } from '../types';
 
 /** Height of the time axis, and of the band of the marker labels above it. */
@@ -40,7 +33,6 @@ const RIGHT_PADDING = 12;
 const PLOT_GAP = 8;
 /** Below this width, the panel is compact whatever its density. */
 const COMPACT_WIDTH = 500;
-const TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
 
 const NOTHING_HIDDEN: Hidden = { severities: new Set(), types: new Set() };
 
@@ -54,10 +46,12 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
   const theme = useTheme2();
   const styles = useStyles2(getStyles);
 
-  // Saved options may lack the newer ones; the title templates of the series take the dashboard variables.
+  // Saved options may lack the newer ones, or be of a wrong shape: their defaults apply. The title templates of the
+  // series take the dashboard variables.
   const options = useMemo(() => {
+    const saved = sanitizeOptions(props.options);
     const queries = Object.fromEntries(
-      Object.entries(props.options.queries ?? {}).map(([refId, query]) => [
+      Object.entries(saved.queries ?? {}).map(([refId, query]) => [
         refId,
         query.series?.titleTemplate
           ? { ...query, series: { ...query.series, titleTemplate: replaceVariables(query.series.titleTemplate) } }
@@ -66,9 +60,9 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     );
     return {
       ...DEFAULT_OPTIONS,
-      ...props.options,
+      ...saved,
       queries,
-      annotations: { ...DEFAULT_OPTIONS.annotations, ...props.options.annotations },
+      annotations: { ...DEFAULT_OPTIONS.annotations, ...saved.annotations },
     };
   }, [props.options, replaceVariables]);
   const detailed = options.density === 'detailed' && width >= COMPACT_WIDTH;
@@ -110,6 +104,10 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     );
     return assignLanes(placed, { ...options, lanes: laneOptions, collapsed });
   }, [events, hidden, options, replaceVariables, collapsed]);
+  const overflowing = useMemo(
+    () => new Set(lanes.flatMap((lane) => lane.items.filter((i) => i.overflow).map((i) => i.event.index))),
+    [lanes]
+  );
   const laneOf = useMemo(() => {
     const labels: string[] = [];
     lanes.forEach((lane) => lane.items.forEach((item) => (labels[item.event.index] = lane.label)));
@@ -243,7 +241,17 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
 
   // Singles and groups, in time order: the order of the keyboard.
   const glyphs = useMemo(() => {
-    const time = (ms: number) => dateTimeFormat(ms, { format: TIME_FORMAT, timeZone });
+    const time = timeFormatter((ms) => dateTimeForTimeZone(timeZone, ms).utcOffset());
+    // A few colours for thousands of events: their contrast colour is computed once each.
+    const contrasts = new Map<string, string>();
+    const contrastOf = (color: string) => {
+      let contrast = contrasts.get(color);
+      if (contrast === undefined) {
+        contrast = theme.colors.getContrastText(color);
+        contrasts.set(color, contrast);
+      }
+      return contrast;
+    };
     const singles = clusters.singles.map((index) => {
       const event = events[index];
       return {
@@ -259,10 +267,11 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
             label={`${event.title}, ${laneOf(index)}, ${time(event.time)}`}
             open={event.open}
             masks={masks}
-            textColor={theme.colors.getContrastText(colors[index])}
+            textColor={contrastOf(colors[index])}
             labelColor={theme.colors.text.primary}
             icon={iconOf(event.type)}
             labelRoom={rooms?.[index]}
+            overflow={overflowing.has(index)}
           />
         ),
       };
@@ -281,14 +290,14 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
             h={box.h}
             count={group.members.length}
             color={colors[group.top]}
-            textColor={theme.colors.getContrastText(colors[group.top])}
+            textColor={contrastOf(colors[group.top])}
             label={`${group.members.length} events, ${laneOf(group.members[0])}, from ${time(first.time)}`}
           />
         ),
       };
     });
     return [...singles, ...groups].sort((a, b) => a.time - b.time).map((g) => g.element);
-  }, [clusters, events, boxes, colors, masks, timeZone, theme, laneOf, iconOf, rooms, detailed, deltaOf]);
+  }, [clusters, events, boxes, colors, masks, timeZone, theme, laneOf, iconOf, rooms, detailed, deltaOf, overflowing]);
 
   if (events.length === 0) {
     return (

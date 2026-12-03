@@ -1,0 +1,7 @@
+time,timeEnd,title,lane,type,severity
+2026-10-30T10:00:00Z,,Manual QoS change on fw-marseille,Config,config,warning
+2026-10-30T10:06:00Z,2026-10-30T10:42:00Z,WAN link of Marseille saturated,Alerts,alert,critical
+2026-10-30T10:08:00Z,2026-10-30T10:40:00Z,Calls degraded,Calls,voice,critical
+2026-10-30T10:12:00Z,2026-10-30T11:05:00Z,INC0012345 Calls dropping in Marseille,Tickets,ticket,critical
+2026-10-30T10:38:00Z,2026-10-30T10:41:00Z,Compliance pipeline #1234,Deploy,deploy,info
+2026-10-30T10:41:00Z,,QoS profile restored,Config,config,resolved

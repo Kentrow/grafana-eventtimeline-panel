@@ -200,6 +200,23 @@ describe('TimelinePanel', () => {
     expect(screen.getAllByRole('img', { name: /^LinkDown at marseille,/ })).toHaveLength(2);
   });
 
+  it('draws with options of a wrong shape, saved by another version or edited by hand', () => {
+    const broken = {
+      lanes: 'Config',
+      markers: {},
+      rowHeight: 'tall',
+      queries: 3,
+    } as unknown as Partial<EventTimelineOptions>;
+    render(<TimelinePanel {...props(readme(), broken)} />);
+    expect(screen.getAllByTestId('lane-label').length).toBeGreaterThan(0);
+  });
+
+  it('stays readable in a panel of 400 by 250 px', () => {
+    render(<TimelinePanel {...props(readme(), {}, { width: 400, height: 250 })} />);
+    expect(screen.getAllByTestId('event').length).toBeGreaterThan(0);
+    expect(Number(screen.getByTestId('lanes').dataset.x0)).toBeLessThanOrEqual(400 * 0.3 + 8);
+  });
+
   it('shows the data warnings in a corner', () => {
     render(<TimelinePanel {...props(readme())} />);
     expect(within(screen.getByTestId('warnings')).getByText('1')).toBeInTheDocument();

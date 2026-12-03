@@ -8,7 +8,7 @@ Discrete events, instant or with a duration, on a horizontal time axis, in lanes
 incident story, a schedule of jobs, the life of a network site over a week. Events come from any data source: tables
 from SQL, CSV or Infinity, Loki logs, Prometheus series turned into intervals, and the annotations of the dashboard.
 
-The panel is in development: the documentation of its data contract, options and recipes comes with version 1.0.
+![The story of an incident: a configuration change, the alert six minutes later, degraded calls, a ticket and the fix, each in its lane with its delta to the start of the incident](src/img/screenshot-incident.png)
 
 **[User documentation](src/README.md)**: it is also the page of the plugin in the Grafana catalog.
 
@@ -23,9 +23,15 @@ docker compose up
 ```
 
 Then open <http://localhost:3000> (anonymous access, no login) and the dashboards tagged `event-timeline`:
-**Incident story: Marseille WAN saturation** tells, lane by lane, how a manual QoS change saturated a WAN link, from
-the configuration change to its fix by the compliance pipeline. Its data comes from TestData: no account, no external
-service.
+
+- **Incident story: Marseille WAN saturation** tells, lane by lane, how a manual QoS change saturated a WAN link, from
+  the configuration change to its fix by the compliance pipeline, with the delta of each step to the start.
+- **Event timeline live (Prometheus)**: the Prometheus recipes on live metrics from a small exporter, whose WAN links
+  saturate and switch ports go down now and then, and the alerts that they fire. Give it half an hour to fill.
+- **Event timeline series (Prometheus fixture)**: alerts captured from that Prometheus, played back by TestData.
+
+Everything comes from TestData and from the Prometheus and exporter containers of `docker-compose.yaml`: no account,
+no external service.
 
 ## Feedback and contributing
 

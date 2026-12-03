@@ -4,7 +4,19 @@
   "name": "Event timeline",
   "id": "kentrow-eventtimeline-panel",
   "info": {
-    "keywords": ["panel", "timeline", "events", "incident", "alerts", "annotations", "gantt", "lanes", "observability"],
+    "keywords": [
+      "panel",
+      "timeline",
+      "events",
+      "incident",
+      "alerts",
+      "annotations",
+      "prometheus",
+      "loki",
+      "gantt",
+      "lanes",
+      "observability"
+    ],
     "description": "Discrete events, instant or with a duration, on a time axis in lanes, with overlaps stacked: an incident story, a job schedule, the life of a site.",
     "author": {
       "name": "Kentrow",
@@ -24,7 +36,20 @@
         "url": "https://github.com/Kentrow/grafana-eventtimeline-panel/issues"
       }
     ],
-    "screenshots": [],
+    "screenshots": [
+      {
+        "name": "The story of an incident, each step in its lane with its delta to the start, and the card of the alert",
+        "path": "img/screenshot-incident.png"
+      },
+      {
+        "name": "Prometheus alerts, saturations and link states turned into intervals, with the shared crosshair",
+        "path": "img/screenshot-prometheus.png"
+      },
+      {
+        "name": "Light theme, with the detail drawer of an event",
+        "path": "img/screenshot-light.png"
+      }
+    ],
     "version": "%VERSION%",
     "updated": "%TODAY%"
   },

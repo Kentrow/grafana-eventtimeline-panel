@@ -12,6 +12,7 @@ import { ColorPickerInput, Combobox, Input } from '@grafana/ui';
 import { TimelinePanel } from './components/TimelinePanel';
 import { ListEditor } from './editor/ListEditor';
 import { QueriesEditor } from './editor/QueriesEditor';
+import { migrateOptions } from './migrations';
 import {
   DEFAULT_OPTIONS,
   EVENT_ROLES,
@@ -78,6 +79,7 @@ const ROLE_HELP: Record<EventRole, [string, string]> = {
 export const plugin = new PanelPlugin<EventTimelineOptions>(TimelinePanel)
   // Grafana gives the annotations of the dashboard only to the panels that ask for them.
   .setDataSupport({ annotations: true, alertStates: false })
+  .setMigrationHandler(migrateOptions)
   // The colour of an event comes from the field config of its severity: colour scheme, value mappings, thresholds.
   .useFieldConfig({
     disableStandardOptions: [

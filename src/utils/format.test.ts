@@ -1,4 +1,5 @@
-import { formatDelta, formatDuration } from './format';
+import { dateTimeForTimeZone, dateTimeFormat } from '@grafana/data';
+import { formatDelta, formatDuration, timeFormatter } from './format';
 
 const S = 1000;
 const MIN = 60 * S;
@@ -30,5 +31,24 @@ describe('formatDelta', () => {
     expect(formatDelta(6 * MIN)).toBe('+6 min');
     expect(formatDelta(-(2 * H + 10 * MIN))).toBe('-2 h 10 min');
     expect(formatDelta(0)).toBe('+0 s');
+  });
+});
+
+describe('timeFormatter', () => {
+  it('writes times as dateTimeFormat does in the time zone, across a change of daylight saving time', () => {
+    for (const timeZone of ['utc', 'Europe/Paris', 'America/New_York']) {
+      const format = timeFormatter((ms) => dateTimeForTimeZone(timeZone, ms).utcOffset());
+      // Around the end of the summer time of Paris, 2026-10-25 at 01:00 UTC.
+      for (
+        let ms = Date.parse('2026-10-24T22:00:00Z');
+        ms < Date.parse('2026-10-25T04:00:00Z');
+        ms += 17 * 60_000 + 3_000
+      ) {
+        expect([timeZone, format(ms)]).toEqual([
+          timeZone,
+          dateTimeFormat(ms, { format: 'YYYY-MM-DD HH:mm:ss', timeZone }),
+        ]);
+      }
+    }
   });
 });

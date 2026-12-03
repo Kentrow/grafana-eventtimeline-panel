@@ -40,4 +40,8 @@ describe('options of the panel', () => {
   it('asks Grafana for the annotations of the dashboard', () => {
     expect(plugin.dataSupport.annotations).toBe(true);
   });
+
+  it('brings the options of an older version to the current shape', () => {
+    expect(plugin.onPanelMigration).toBeDefined();
+  });
 });

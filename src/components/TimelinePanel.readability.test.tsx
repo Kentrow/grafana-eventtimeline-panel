@@ -194,6 +194,22 @@ describe('density and icons', () => {
   });
 });
 
+describe('overflow', () => {
+  it('writes no title in the bars beyond the rows of a lane, drawn over the last one', () => {
+    const crowded = toDataFrame({
+      refId: 'A',
+      fields: [
+        { name: 'time', type: FieldType.time, values: [t('10:00'), t('10:05'), t('10:10')] },
+        { name: 'timeEnd', type: FieldType.time, values: [t('11:30'), t('11:30'), t('11:30')] },
+        { name: 'title', type: FieldType.string, values: ['First', 'Second', 'Third'] },
+      ],
+    });
+    render(<TimelinePanel {...props([crowded], { maxRowsPerLane: 2 })} />);
+    expect(glyph('Second')).toHaveTextContent('Second');
+    expect(glyph('Third').querySelector('text')).toBeNull();
+  });
+});
+
 describe('annotations', () => {
   it('shows the annotations of the dashboard in their lane', () => {
     const data = { ...props(readme()).data, annotations: loadAnnotations('annotations-alerts') };

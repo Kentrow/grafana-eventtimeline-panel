@@ -33,3 +33,23 @@ export function formatDuration(ms: number): string {
 export function formatDelta(ms: number): string {
   return ms < 0 ? formatDuration(ms) : `+${formatDuration(ms)}`;
 }
+
+const HOUR = 3_600_000;
+
+/**
+ * A fast `YYYY-MM-DD HH:mm:ss` formatter of times in a time zone, whose offset from UTC in minutes `utcOffset` gives:
+ * the offset is asked once per hour, as time zones change it on whole hours, instead of formatting each time with the
+ * time zone library, too slow for thousands of events.
+ */
+export function timeFormatter(utcOffset: (ms: number) => number): (ms: number) => string {
+  const offsets = new Map<number, number>();
+  return (ms) => {
+    const hour = Math.floor(ms / HOUR);
+    let offset = offsets.get(hour);
+    if (offset === undefined) {
+      offset = utcOffset(ms);
+      offsets.set(hour, offset);
+    }
+    return new Date(ms + offset * 60_000).toISOString().slice(0, 19).replace('T', ' ');
+  };
+}
