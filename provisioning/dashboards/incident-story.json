@@ -1,0 +1,201 @@
+{
+  "uid": "event-timeline-incident-story",
+  "title": "Incident story: Marseille WAN saturation",
+  "tags": [
+    "event-timeline"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "2026-10-30T09:30:00.000Z",
+    "to": "2026-10-30T11:15:00.000Z"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "refresh": "",
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "incident_start",
+        "label": "Incident start",
+        "query": "2026-10-30T10:00:00Z",
+        "current": {
+          "text": "2026-10-30T10:00:00Z",
+          "value": "2026-10-30T10:00:00Z"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "textbox",
+        "name": "incident_end",
+        "label": "Resolution",
+        "query": "2026-10-30T10:41:00Z",
+        "current": {
+          "text": "2026-10-30T10:41:00Z",
+          "value": "2026-10-30T10:41:00Z"
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "kentrow-eventtimeline-panel",
+      "title": "Incident story",
+      "description": "A manual QoS change saturates the WAN link of Marseille; calls degrade, a ticket is opened, and the compliance pipeline restores the configuration.",
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "alerts",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,lane,type,severity,instance\n2026-10-30T09:50:00Z,2026-10-30T09:52:00Z,InterfaceFlap sw-marseille-02,Alerts,alert,warning,sw-marseille-02\n2026-10-30T10:06:00Z,2026-10-30T10:42:00Z,WanSaturated fw-marseille,Alerts,alert,critical,fw-marseille\n2026-10-30T10:09:00Z,2026-10-30T10:40:00Z,VoiceJitterHigh sbc-marseille,Alerts,alert,warning,sbc-marseille\n"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "config",
+          "scenarioId": "csv_content",
+          "csvContent": "time,title,lane,type,severity,url,device,author\n2026-10-30T09:40:00Z,Scheduled backup of the running configuration,Config,config,info,https://oxidized.example.net/node/version/fw-marseille/1041,fw-marseille,oxidized\n2026-10-30T10:00:00Z,\"Manual change: QoS profile of ge-0/0/1 set to test-lab\",Config,config,warning,https://oxidized.example.net/node/version/fw-marseille/1042,fw-marseille,jdupont\n2026-10-30T10:41:00Z,Compliance pipeline restored the QoS profile,Config,config,resolved,https://oxidized.example.net/node/version/fw-marseille/1043,fw-marseille,pipeline\n"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "deploy",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,lane,type,severity\n2026-10-30T09:35:00Z,2026-10-30T09:39:00Z,pipeline #1231,Deploy,deploy,info\n2026-10-30T10:38:00Z,2026-10-30T10:41:00Z,Compliance pipeline #1234,Deploy,deploy,resolved\n"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "syslog",
+          "scenarioId": "csv_content",
+          "csvContent": "time,title,lane,type,severity,host\n2026-10-30T10:00:04Z,configuration changed by jdupont on ge-0/0/1,Syslog,log,warn,fw-marseille\n2026-10-30T10:06:31Z,ge-0/0/1 output drops above threshold,Syslog,log,error,fw-marseille\n2026-10-30T10:19:12Z,ge-0/0/1 output drops above threshold,Syslog,log,error,fw-marseille\n2026-10-30T10:41:02Z,configuration changed by pipeline on ge-0/0/1,Syslog,log,info,fw-marseille\n"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "tickets",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,lane,type,severity,url\n2026-10-30T10:12:00Z,2026-10-30T11:05:00Z,INC0012345 Calls dropping at the Marseille site,Tickets,ticket,critical,https://servicenow.example.net/incident.do?number=INC0012345\n2026-10-30T10:25:00Z,,INC0012351 Slow CRM in Marseille,Tickets,ticket,warning,https://servicenow.example.net/incident.do?number=INC0012351\n"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "voice",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,lane,type,severity\n2026-10-30T10:08:00Z,2026-10-30T10:40:00Z,Calls degraded (MOS 2.9),Voice,voice,critical\n2026-10-30T10:15:00Z,,14 calls dropped,Voice,voice,warning\n2026-10-30T10:31:00Z,,9 calls dropped,Voice,voice,warning\n"
+        }
+      ],
+      "options": {
+        "lanes": [
+          {
+            "name": "Config",
+            "label": "Configuration"
+          },
+          {
+            "name": "Syslog"
+          },
+          {
+            "name": "Alerts"
+          },
+          {
+            "name": "Voice",
+            "label": "Calls"
+          },
+          {
+            "name": "Tickets"
+          },
+          {
+            "name": "Deploy",
+            "label": "Pipeline"
+          }
+        ],
+        "markers": [
+          {
+            "label": "Incident start",
+            "value": "${incident_start}",
+            "color": "red"
+          },
+          {
+            "label": "Resolution",
+            "value": "${incident_end}",
+            "color": "green"
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "config"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "tickets"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -11,7 +11,7 @@ The panel reads one row per event from any data source, turns Prometheus series 
 annotations of the dashboard in a lane of their own. Colours, data links and variables come from the standard Grafana
 field config.
 
-The panel is in development: it installs and loads, and draws nothing yet.
+The panel is in development: the documentation of its data contract, options and recipes comes with version 1.0.
 
 ## Feedback and contributing
 

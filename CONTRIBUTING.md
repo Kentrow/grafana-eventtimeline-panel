@@ -48,6 +48,11 @@ plugin supports; set `GRAFANA_VERSION` to try another one.
   `loki-syslog.json`.
 - `annotations-*.json`: annotations as `/api/annotations` returns them, made into the frame that a panel receives.
 
+`npm run dashboards` writes the provisioned dashboards from the fixtures, as TestData CSV content queries:
+`incident-story.json`, the demo, and `dashboard.json`, the dashboard of the e2e tests. Never edit
+`provisioning/dashboards/*.json` by hand: change `scripts/generate-dashboards.mjs` and run it. The CI fails when the
+committed dashboards differ from what the script writes.
+
 ## Commit messages
 
 [Conventional commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `perf:`,

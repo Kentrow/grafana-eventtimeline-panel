@@ -1,0 +1,4 @@
+time,title,lane,type,severity,url,device,author
+2026-10-30T09:40:00Z,Scheduled backup of the running configuration,Config,config,info,https://oxidized.example.net/node/version/fw-marseille/1041,fw-marseille,oxidized
+2026-10-30T10:00:00Z,"Manual change: QoS profile of ge-0/0/1 set to test-lab",Config,config,warning,https://oxidized.example.net/node/version/fw-marseille/1042,fw-marseille,jdupont
+2026-10-30T10:41:00Z,Compliance pipeline restored the QoS profile,Config,config,resolved,https://oxidized.example.net/node/version/fw-marseille/1043,fw-marseille,pipeline

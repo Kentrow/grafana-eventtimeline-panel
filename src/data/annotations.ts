@@ -77,7 +77,7 @@ export function annotationEvents(
         severity: state ?? tagList?.[0],
         tags: tagList,
         labels,
-        sourceRef: { refId, frameIndex, rowIndex: row },
+        sourceRef: { refId, frameIndex, rowIndex: row, annotation: true },
       });
     }
   });

@@ -1,0 +1,4 @@
+time,timeEnd,title,lane,type,severity,instance
+2026-10-30T09:50:00Z,2026-10-30T09:52:00Z,InterfaceFlap sw-marseille-02,Alerts,alert,warning,sw-marseille-02
+2026-10-30T10:06:00Z,2026-10-30T10:42:00Z,WanSaturated fw-marseille,Alerts,alert,critical,fw-marseille
+2026-10-30T10:09:00Z,2026-10-30T10:40:00Z,VoiceJitterHigh sbc-marseille,Alerts,alert,warning,sbc-marseille

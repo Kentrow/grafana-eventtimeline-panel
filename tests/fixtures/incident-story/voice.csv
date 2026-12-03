@@ -1,0 +1,4 @@
+time,timeEnd,title,lane,type,severity
+2026-10-30T10:08:00Z,2026-10-30T10:40:00Z,Calls degraded (MOS 2.9),Voice,voice,critical
+2026-10-30T10:15:00Z,,14 calls dropped,Voice,voice,warning
+2026-10-30T10:31:00Z,,9 calls dropped,Voice,voice,warning

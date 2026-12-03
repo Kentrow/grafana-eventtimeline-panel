@@ -140,6 +140,7 @@ function tableEvents(
       title,
       text: toText(value('text', row)),
       severity: toText(value('severity', row)),
+      severityField: roles.severity ? roles.severity.name : undefined,
       tags: splitTags(value('tags', row)),
       labels,
       sourceRef: { refId, frameIndex, rowIndex: row },

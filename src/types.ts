@@ -23,10 +23,33 @@ export interface AnnotationOptions {
   laneByTag: boolean;
 }
 
-/** Options of the panel. Lanes, markers and appearance options come with the next milestones. */
+/** A lane listed in the options: its place in the order, its label and the colour of its border. */
+export interface LaneOption {
+  name: string;
+  /** May hold dashboard variables. */
+  label?: string;
+  color?: string;
+  collapsed?: boolean;
+}
+
+/** A named vertical line, at a fixed time or a dashboard variable. */
+export interface MarkerOption {
+  label: string;
+  /** ISO timestamp, epoch ms, or a dashboard variable such as `${incident_start}`. */
+  value: string;
+  color?: string;
+}
+
+/** Options of the panel. Density, legend, icons and deltas come with the next milestones. */
 export interface EventTimelineOptions {
   fieldMapping: FieldMapping;
   queries: Record<string, QueryOptions>;
+  lanes: LaneOption[];
+  showEmptyLanes: boolean;
+  /** Rows of a lane for overlapping events; the next overlapping ones are drawn over the last row. */
+  maxRowsPerLane: number;
+  rowHeight: number;
+  markers: MarkerOption[];
   annotations: AnnotationOptions;
   /** Beyond this number of events, the latest ones are kept and a warning says so. */
   maxEvents: number;
@@ -35,6 +58,11 @@ export interface EventTimelineOptions {
 export const DEFAULT_OPTIONS: EventTimelineOptions = {
   fieldMapping: {},
   queries: {},
+  lanes: [],
+  showEmptyLanes: false,
+  maxRowsPerLane: 4,
+  rowHeight: 24,
+  markers: [],
   annotations: { enabled: true, laneByTag: false },
   maxEvents: 5000,
 };
@@ -44,6 +72,8 @@ export interface SourceRef {
   refId: string;
   frameIndex: number;
   rowIndex: number;
+  /** The row is one of an annotation frame (`data.annotations`), not of a query frame. */
+  annotation?: boolean;
 }
 
 /**
@@ -80,7 +110,11 @@ export interface TimelineEvent {
  * Event as the data gives it, before the panel resolves its colour: only a colour given by the data itself, such as
  * the colour of an annotation, is known.
  */
-export type NormalizedEvent = Omit<TimelineEvent, 'color'> & { color?: string };
+export type NormalizedEvent = Omit<TimelineEvent, 'color'> & {
+  color?: string;
+  /** Name of the field of the source frame whose value is the severity, to colour it with its own field config. */
+  severityField?: string;
+};
 
 /** Something the panel corrected or left out, shown to the user. */
 export interface NormalizeWarning {

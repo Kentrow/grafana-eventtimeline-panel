@@ -1,0 +1,3 @@
+time,timeEnd,title,lane,type,severity,url
+2026-10-30T10:12:00Z,2026-10-30T11:05:00Z,INC0012345 Calls dropping at the Marseille site,Tickets,ticket,critical,https://servicenow.example.net/incident.do?number=INC0012345
+2026-10-30T10:25:00Z,,INC0012351 Slow CRM in Marseille,Tickets,ticket,warning,https://servicenow.example.net/incident.do?number=INC0012351

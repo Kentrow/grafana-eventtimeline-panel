@@ -1,17 +1,76 @@
 import { test, expect } from '@grafana/plugin-e2e';
 
-test('should load the panel from the provisioned dashboard', async ({
+// The provisioned dashboard.json feeds the panel the incident-story fixture through TestData (CSV content).
+
+test('draws the incident story: six lanes, their events and the two markers', async ({
   gotoDashboardPage,
   readProvisionedDashboard,
 }) => {
   const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
   const dashboardPage = await gotoDashboardPage(dashboard);
-  await expect(dashboardPage.getPanelByTitle('Event timeline').locator).toContainText('No events in this time range');
+  const panel = dashboardPage.getPanelByTitle('Incident story').locator;
+  await expect(panel.getByTestId('lane-label')).toHaveText([
+    'Configuration',
+    'Syslog',
+    'Alerts',
+    'Calls',
+    'Tickets',
+    'Pipeline',
+  ]);
+  await expect(panel.getByTestId('event')).toHaveCount(17);
+  await expect(panel.getByTestId('marker')).toHaveText(['Incident start', 'Resolution']);
 });
 
-test('should be offered as a visualization', async ({ panelEditPage, readProvisionedDataSource, page }) => {
-  const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
-  await panelEditPage.datasource.set(ds.name);
-  await panelEditPage.setVisualization('Event timeline');
-  await expect(page.getByTestId('event-timeline-empty')).toBeVisible();
+test('says so when there is no event', async ({ gotoDashboardPage, readProvisionedDashboard }) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  await expect(dashboardPage.getPanelByTitle('No events').locator).toContainText('No events in this time range');
+});
+
+test('shows the card of an event on hover', async ({ gotoDashboardPage, readProvisionedDashboard, page }) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelByTitle('Incident story').locator;
+  await panel.getByRole('img', { name: /^WanSaturated fw-marseille,/ }).hover();
+  const tooltip = page.getByTestId('event-tooltip');
+  await expect(tooltip).toContainText('Alerts');
+  await expect(tooltip).toContainText('36 min');
+  await expect(tooltip).toContainText('critical');
+});
+
+test('zooms the dashboard on a range selected in the lanes', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const lanes = dashboardPage.getPanelByTitle('Incident story').locator.getByTestId('lanes');
+  const box = (await lanes.boundingBox())!;
+  const x0 = Number(await lanes.getAttribute('data-x0'));
+  await page.mouse.move(box.x + x0 + 200, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + x0 + 500, box.y + 100, { steps: 5 });
+  await page.mouse.up();
+  await expect(page).not.toHaveURL(/from=2026-10-30T09:30/);
+  const params = new URL(page.url()).searchParams;
+  const [from, to] = [Date.parse(params.get('from')!), Date.parse(params.get('to')!)];
+  expect(from).toBeGreaterThan(Date.parse('2026-10-30T09:30:00Z'));
+  expect(to).toBeLessThan(Date.parse('2026-10-30T11:15:00Z'));
+  expect(to - from).toBeGreaterThan(10 * 60_000);
+});
+
+test('opens the link of a configuration change in a new tab', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelByTitle('Incident story').locator;
+  // The example domain does not exist: the new tab gets a page of its own.
+  await page.context().route('https://oxidized.example.net/**', (route) => route.fulfill({ body: 'Oxidized' }));
+  const popup = page.waitForEvent('popup');
+  await panel.getByRole('img', { name: /^Manual change: QoS profile/ }).click();
+  expect((await popup).url()).toBe('https://oxidized.example.net/node/version/fw-marseille/1042');
 });

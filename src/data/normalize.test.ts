@@ -187,6 +187,11 @@ describe('framesToEvents, events mode', () => {
     expect(events.map((e) => e.lane)).toEqual(['Config', 'Changes', 'Tickets']);
   });
 
+  it('names the field of the severity, to colour the event with its field config', () => {
+    expect(onlyEvent([frameWith({ title: 'x', level: 'warning' })]).severityField).toBe('level');
+    expect(onlyEvent([frameWith({ title: 'x' })]).severityField).toBeUndefined();
+  });
+
   it('gives an event without a type the type of its lane', () => {
     expect(onlyEvent([frameWith({ title: 'x', lane: 'Deploy' })]).type).toBe('Deploy');
   });

@@ -54,7 +54,7 @@ describe('annotationEvents', () => {
   });
 
   it('points each event to its annotation', () => {
-    expect(byId(603).sourceRef).toEqual({ refId: 'Annotations', frameIndex: 0, rowIndex: 4 });
+    expect(byId(603).sourceRef).toEqual({ refId: 'Annotations', frameIndex: 0, rowIndex: 4, annotation: true });
   });
 
   it('leaves out the annotations without a time, and reads frames without the optional columns', () => {

@@ -1,0 +1,5 @@
+time,title,lane,type,severity,host
+2026-10-30T10:00:04Z,configuration changed by jdupont on ge-0/0/1,Syslog,log,warn,fw-marseille
+2026-10-30T10:06:31Z,ge-0/0/1 output drops above threshold,Syslog,log,error,fw-marseille
+2026-10-30T10:19:12Z,ge-0/0/1 output drops above threshold,Syslog,log,error,fw-marseille
+2026-10-30T10:41:02Z,configuration changed by pipeline on ge-0/0/1,Syslog,log,info,fw-marseille
