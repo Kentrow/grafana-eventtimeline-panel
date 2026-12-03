@@ -23,6 +23,11 @@ series, with no overlap. This panel reads events from any data source and draws 
 - A card on hover, data links or a detail drawer on click, a range selected with the pointer to zoom, a legend that
   hides severities and types, and the keyboard.
 
+## Requirements
+
+- Grafana 12.4 or later.
+- Any data source that returns a table, a time series or log lines. No backend, nothing else to install.
+
 ## Quick start
 
 Draw a timeline in a few minutes, with no data source to install:

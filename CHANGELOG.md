@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-03)
+
+- The final logo.
+- The catalog page states the requirements: Grafana 12.4 or later, any data source, nothing else to install.
+
 ## 1.0.0 (2026-12-03)
 
 - Catalog page: quick start, data contract, modes of a query, colours, lanes and markers, interactions, options,

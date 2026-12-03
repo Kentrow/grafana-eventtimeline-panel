@@ -1,17 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <title>Event timeline</title>
-  <rect width="128" height="128" rx="24" fill="#181b1f"/>
-  <!-- Lanes -->
-  <g stroke="#3d434b" stroke-width="2">
-    <line x1="16" y1="44" x2="112" y2="44"/>
-    <line x1="16" y1="74" x2="112" y2="74"/>
-  </g>
-  <!-- Events: a change, an alert that lasts, calls that degrade, a fix -->
-  <circle cx="30" cy="30" r="8" fill="#ff9830"/>
-  <rect x="44" y="22" width="56" height="16" rx="4" fill="#f2495c"/>
-  <rect x="52" y="52" width="40" height="16" rx="4" fill="#ff9830" fill-opacity="0.85"/>
-  <circle cx="104" cy="90" r="8" fill="#73bf69"/>
-  <rect x="24" y="82" width="34" height="16" rx="4" fill="#5794f2"/>
-  <!-- Marker -->
-  <line x1="40" y1="14" x2="40" y2="114" stroke="#e0e0e0" stroke-width="3" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><title>Event timeline</title><rect x="2" y="2" width="60" height="60" rx="14" fill="#1e1f29"/><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+<g stroke="#d8d9da" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"><line x1="11" y1="18" x2="53" y2="18"/><line x1="11" y1="29" x2="53" y2="29"/><line x1="11" y1="40" x2="53" y2="40"/></g>
+<rect x="24" y="14.5" width="20" height="7" rx="3.5" fill="#f2495c"/>
+<circle cx="17" cy="29" r="3.5" fill="#fade2a"/><circle cx="37" cy="29" r="3.5" fill="#fade2a"/>
+<rect x="30" y="36.5" width="19" height="7" rx="3.5" fill="#73bf69"/>
+<line x1="24" y1="10" x2="24" y2="46" stroke="#d8d9da" stroke-width="3" stroke-linecap="round"/>
+<line x1="11" y1="52" x2="53" y2="52" stroke="#bd93f9" stroke-width="2.5" stroke-linecap="round"/>
 </svg>
