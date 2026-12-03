@@ -16,7 +16,20 @@
   "refresh": "",
   "links": [],
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
   },
   "templating": {
     "list": [
@@ -153,7 +166,8 @@
             "value": "${incident_end}",
             "color": "green"
           }
-        ]
+        ],
+        "density": "detailed"
       },
       "fieldConfig": {
         "defaults": {},

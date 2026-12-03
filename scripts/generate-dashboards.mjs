@@ -73,7 +73,20 @@ function dashboard(uid, title, panels, extra = {}) {
     timezone: 'utc',
     refresh: '',
     links: [],
-    annotations: { list: [] },
+    // Annotations and the state history of the Grafana-managed alerts, shown in the Annotations lane of the panel.
+    annotations: {
+      list: [
+        {
+          builtIn: 1,
+          datasource: { type: 'grafana', uid: '-- Grafana --' },
+          enable: true,
+          hide: true,
+          iconColor: 'rgba(0, 211, 255, 1)',
+          name: 'Annotations & Alerts',
+          type: 'dashboard',
+        },
+      ],
+    },
     templating: { list: [] },
     panels,
     ...extra,
@@ -106,7 +119,7 @@ const incidentStory = dashboard(
         fixture: 'incident-story',
         description:
           'A manual QoS change saturates the WAN link of Marseille; calls degrade, a ticket is opened, and the compliance pipeline restores the configuration.',
-        options: { lanes: LANES, markers: MARKERS },
+        options: { lanes: LANES, markers: MARKERS, density: 'detailed' },
         fieldConfig: { defaults: {}, overrides: linkOverride(['config', 'tickets'], 'Open') },
       }
     ),
@@ -302,11 +315,17 @@ const series = dashboard(
   }
 );
 
+/** Dashboard of the e2e test of the Annotations lane, which adds an annotation: apart from the counts of the others. */
+const annotations = dashboard('event-timeline-annotations', 'Event timeline annotations e2e', [
+  panel(1, 'Deployments and annotations', { h: 8, w: 24, x: 0, y: 0 }, { fixture: 'deployments' }),
+]);
+
 for (const [file, content] of [
   ['incident-story.json', incidentStory],
   ['dashboard.json', e2e],
   ['live.json', live],
   ['series.json', series],
+  ['annotations.json', annotations],
 ]) {
   writeFileSync(join(DASHBOARDS, file), `${JSON.stringify(content, null, 2)}\n`);
 }

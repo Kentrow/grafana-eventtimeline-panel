@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 (2026-12-03)
+
+- Dots too close to be told apart are grouped into one, with their count and the colour of their highest severity; it
+  sums them up on hover, and lists them on click.
+- Detail drawer, sliding from the right of the panel: the card of an event without data links, with its links
+  otherwise, or the events of a group, each one opening its own links or card. Escape closes it.
+- Legend of the severities and types met, with their counts; a click hides or shows their events.
+- Deltas to the first marker, such as `+6 min`, on hover and in the detailed mode.
+- Detailed density: titles right of the dots, and deltas, when there is room; compact below 500 px of width.
+- Icon of each type of event, from the Grafana icon set: bells for alerts, rockets for deployments, cogs for
+  configuration changes, and more in the **Icons** option.
+- Shared crosshair: the time of the hovered event is shown by the other panels of the dashboard, and the time hovered
+  in them is drawn as a line.
+- The annotations of the dashboard reach the panel, for the Annotations lane.
+- A click on the label of a lane collapses it to one row, or expands it.
+- Keyboard: events and groups are reached with Tab in time order; Enter acts as a click, Escape closes the drawer.
+
 ## 0.2.0 (2026-12-03)
 
 - Series mode: numeric series turned into intervals, such as Prometheus `ALERTS`, a 0/1 recording rule, or a metric

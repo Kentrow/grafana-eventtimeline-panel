@@ -1,0 +1,70 @@
+{
+  "uid": "event-timeline-annotations",
+  "title": "Event timeline annotations e2e",
+  "tags": [
+    "event-timeline"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "2026-10-30T09:30:00.000Z",
+    "to": "2026-10-30T11:15:00.000Z"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "refresh": "",
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "kentrow-eventtimeline-panel",
+      "title": "Deployments and annotations",
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "deployments",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,lane,severity\n2026-10-30T09:30:00Z,2026-10-30T09:34:00Z,pipeline #1231,Deploy,info\n2026-10-30T10:38:00Z,2026-10-30T10:41:00Z,pipeline #1234,Deploy,info\n2026-10-30T11:20:00Z,2026-10-30T11:15:00Z,pipeline #1240,Deploy,info\n"
+        }
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}

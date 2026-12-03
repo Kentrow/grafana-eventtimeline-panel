@@ -28,3 +28,8 @@ export function formatDuration(ms: number): string {
   const text = parts.filter((p, i) => i === 0 || !p.startsWith('0 ')).join(' ');
   return text || '0 s';
 }
+
+/** A difference of time from the first marker, with its sign: `+6 min`, `-2 h 10 min`. */
+export function formatDelta(ms: number): string {
+  return ms < 0 ? formatDuration(ms) : `+${formatDuration(ms)}`;
+}

@@ -1,4 +1,4 @@
-import { formatDuration } from './format';
+import { formatDelta, formatDuration } from './format';
 
 const S = 1000;
 const MIN = 60 * S;
@@ -22,5 +22,13 @@ describe('formatDuration', () => {
 
   it('writes a negative duration with a minus sign', () => {
     expect(formatDuration(-(2 * H + 10 * MIN))).toBe('-2 h 10 min');
+  });
+});
+
+describe('formatDelta', () => {
+  it('writes a duration from the first marker with its sign', () => {
+    expect(formatDelta(6 * MIN)).toBe('+6 min');
+    expect(formatDelta(-(2 * H + 10 * MIN))).toBe('-2 h 10 min');
+    expect(formatDelta(0)).toBe('+0 s');
   });
 });

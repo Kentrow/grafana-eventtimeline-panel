@@ -1,79 +1,99 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AbsoluteTimeRange, LinkModel } from '@grafana/data';
+import { AbsoluteTimeRange } from '@grafana/data';
 import { TimeScale } from '../layout/scale';
+
+/** What the pointer or the keyboard is on: an event, a group of events, or the label of a lane. */
+export type Target =
+  { kind: 'event'; index: number } | { kind: 'group'; index: number } | { kind: 'lane'; name: string };
+
+export interface Hover {
+  target: Extract<Target, { kind: 'event' | 'group' }>;
+  /** Pointer, in the viewport. */
+  x: number;
+  y: number;
+}
 
 interface Options {
   scale: TimeScale;
   /** Abscissas of the plot: a selection starts between them. */
   x0: number;
   x1: number;
-  /** Links of an event, by index. */
-  linksOf: (index: number) => LinkModel[];
-  /** Bounds of an interval event, by index; none for an instant event. */
-  intervalOf: (index: number) => { from: number; to: number } | undefined;
   onChangeTimeRange: (range: AbsoluteTimeRange) => void;
-  follow: (link: LinkModel, event: React.MouseEvent) => void;
-}
-
-export interface Hover {
-  index: number;
-  /** Pointer, in the viewport. */
-  x: number;
-  y: number;
-}
-
-export interface Menu {
-  /** Pointer, in the viewport. */
-  x: number;
-  y: number;
-  links: LinkModel[];
+  /** The pointer came onto an event or a group, or left them. */
+  onHover: (target: Hover['target'] | undefined) => void;
+  /** Click, or Enter on the focused element. */
+  onActivate: (target: Target, e: React.MouseEvent | React.KeyboardEvent) => void;
+  onDoubleClick: (target: Target) => void;
+  onEscape: () => void;
 }
 
 /** A press that moves less than this, in px, is a click. */
 const DRAG_THRESHOLD = 3;
 
-const eventIndex = (target: EventTarget | null) => {
-  const element = target instanceof Element ? target.closest('[data-event]') : null;
-  return element ? Number(element.getAttribute('data-event')) : undefined;
-};
+export function targetOf(element: EventTarget | null): Target | undefined {
+  const found = element instanceof Element ? element.closest('[data-event],[data-group],[data-lane-toggle]') : null;
+  if (!found) {
+    return undefined;
+  }
+  if (found.hasAttribute('data-lane-toggle')) {
+    return { kind: 'lane', name: found.getAttribute('data-lane-toggle')! };
+  }
+  return found.hasAttribute('data-group')
+    ? { kind: 'group', index: Number(found.getAttribute('data-group')) }
+    : { kind: 'event', index: Number(found.getAttribute('data-event')) };
+}
+
+const sameTarget = (a: Hover['target'] | undefined, b: Hover['target'] | undefined) =>
+  a?.kind === b?.kind && a?.index === b?.index;
 
 /**
- * Pointer interactions of the timeline: the card of the hovered event, its links on click, a range selected with the
- * pointer and an interval on double click to zoom the dashboard. The handlers are delegated to the panel, not set on
- * each event.
+ * Pointer and keyboard interactions of the timeline: hover, click and Enter, a range selected with the pointer, double
+ * click, Escape. The handlers are delegated to the panel, not set on each event.
  */
-export function useTimelineInteractions({ scale, x0, x1, linksOf, intervalOf, onChangeTimeRange, follow }: Options) {
+export function useTimelineInteractions({
+  scale,
+  x0,
+  x1,
+  onChangeTimeRange,
+  onHover,
+  onActivate,
+  onDoubleClick,
+  onEscape,
+}: Options) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Hover>();
-  const [menu, setMenu] = useState<Menu>();
   const [selection, setSelection] = useState<{ from: number; to: number }>();
   const drag = useRef<{ start: number; moved: boolean } | undefined>(undefined);
   const suppressClick = useRef(false);
+  const hovered = useRef<Hover['target'] | undefined>(undefined);
 
   const localX = (clientX: number) => clientX - (wrapperRef.current?.getBoundingClientRect().left ?? 0);
   const clamp = useCallback((x: number) => Math.min(x1, Math.max(x0, x)), [x0, x1]);
+  const changeHover = (next: Hover | undefined) => {
+    setHover(next);
+    if (!sameTarget(hovered.current, next?.target)) {
+      hovered.current = next?.target;
+      onHover(next?.target);
+    }
+  };
 
   const onMouseMove = (e: React.MouseEvent) => {
     if (drag.current) {
       return;
     }
-    const index = eventIndex(e.target);
-    if (index === undefined) {
-      setHover(undefined);
-      return;
-    }
-    setHover({ index, x: e.clientX, y: e.clientY });
+    const target = targetOf(e.target);
+    changeHover(target && target.kind !== 'lane' ? { target, x: e.clientX, y: e.clientY } : undefined);
   };
 
   const onMouseLeave = () => {
     if (!drag.current) {
-      setHover(undefined);
+      changeHover(undefined);
     }
   };
 
   const onMouseDown = (e: React.MouseEvent) => {
     const x = localX(e.clientX);
-    if (e.button !== 0 || x < x0 || x > x1) {
+    if (e.button !== 0 || x < x0 || x > x1 || targetOf(e.target)?.kind === 'lane') {
       return;
     }
     drag.current = { start: x, moved: false };
@@ -88,7 +108,6 @@ export function useTimelineInteractions({ scale, x0, x1, linksOf, intervalOf, on
       const x = clamp(localX(e.clientX));
       if (current.moved || Math.abs(x - current.start) > DRAG_THRESHOLD) {
         current.moved = true;
-        setHover(undefined);
         setSelection({ from: Math.min(current.start, x), to: Math.max(current.start, x) });
       }
     };
@@ -119,33 +138,37 @@ export function useTimelineInteractions({ scale, x0, x1, linksOf, intervalOf, on
       suppressClick.current = false;
       return;
     }
-    const index = eventIndex(e.target);
-    if (index === undefined) {
-      return;
-    }
-    const links = linksOf(index);
-    if (links.length === 1) {
-      follow(links[0], e);
-    } else if (links.length > 1) {
-      setMenu({ x: e.clientX, y: e.clientY, links });
+    const target = targetOf(e.target);
+    if (target) {
+      onActivate(target, e);
     }
   };
 
-  const onDoubleClick = (e: React.MouseEvent) => {
-    const index = eventIndex(e.target);
-    const interval = index === undefined ? undefined : intervalOf(index);
-    if (interval) {
-      const margin = (interval.to - interval.from) / 10;
-      onChangeTimeRange({ from: interval.from - margin, to: interval.to + margin });
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      onEscape();
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      const target = targetOf(e.target);
+      if (target) {
+        e.preventDefault();
+        onActivate(target, e);
+      }
+    }
+  };
+
+  const onDoubleClickHandler = (e: React.MouseEvent) => {
+    const target = targetOf(e.target);
+    if (target) {
+      onDoubleClick(target);
     }
   };
 
   return {
     wrapperRef,
     hover,
-    menu,
-    closeMenu: () => setMenu(undefined),
     selection,
-    handlers: { onMouseMove, onMouseLeave, onMouseDown, onClick, onDoubleClick },
+    handlers: { onMouseMove, onMouseLeave, onMouseDown, onClick, onKeyDown, onDoubleClick: onDoubleClickHandler },
   };
 }

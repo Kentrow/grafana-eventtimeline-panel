@@ -1,21 +1,36 @@
-import React, { useCallback, useId, useMemo } from 'react';
+import React, { useCallback, useId, useMemo, useState } from 'react';
 import { css } from '@emotion/css';
-import { dateTimeForTimeZone, dateTimeFormat, GrafanaTheme2, PanelProps } from '@grafana/data';
+import {
+  dateTimeForTimeZone,
+  dateTimeFormat,
+  GrafanaTheme2,
+  IconName,
+  isIconName,
+  LinkModel,
+  PanelProps,
+} from '@grafana/data';
 import { ContextMenu, linkModelToContextMenuItems, MenuItem, Portal, useStyles2, useTheme2 } from '@grafana/ui';
 import { eventColors } from './colors';
-import { EventGlyph, OpenEndMasks } from './EventGlyph';
+import { DetailDrawer, DrawerContent } from './DetailDrawer';
+import { EventGlyph, GroupGlyph, OpenEndMasks } from './EventGlyph';
 import { EventTooltip } from './EventTooltip';
+import { GroupTooltip } from './GroupTooltip';
 import { Lane } from './Lane';
+import { Legend, LEGEND_HEIGHT } from './Legend';
 import { eventLinks, followLink } from './links';
 import { MarkerLabel, MarkerLine } from './Marker';
 import { TimeAxis } from './TimeAxis';
-import { useTimelineInteractions } from './useTimelineInteractions';
+import { useCrosshair } from './useCrosshair';
+import { Target, useTimelineInteractions } from './useTimelineInteractions';
 import { WarningIndicator } from './WarningIndicator';
 import { resolveMarkers } from '../data/markers';
 import { normalize } from '../data/normalize';
-import { glyphBoxes } from '../layout/geometry';
+import { Cluster, clusterPoints, severityRank } from '../layout/cluster';
+import { GlyphBox, glyphBoxes, labelRooms } from '../layout/geometry';
 import { assignLanes, labelColumnWidth, stackLanes } from '../layout/lanes';
+import { Hidden, isShown, legendEntries } from '../layout/legend';
 import { timeScale, timeTicks } from '../layout/scale';
+import { formatDelta } from '../utils/format';
 import { DEFAULT_OPTIONS, EventTimelineOptions, OpenEnds } from '../types';
 
 /** Height of the time axis, and of the band of the marker labels above it. */
@@ -23,12 +38,22 @@ const AXIS_HEIGHT = 22;
 const MARKER_BAND = 20;
 const RIGHT_PADDING = 12;
 const PLOT_GAP = 8;
+/** Below this width, the panel is compact whatever its density. */
+const COMPACT_WIDTH = 500;
+const TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
+
+const NOTHING_HIDDEN: Hidden = { severities: new Set(), types: new Set() };
+
+/** Width of the dot of a group with its count. */
+const groupWidth = (group: Cluster, h: number) => Math.max(h, `×${group.members.length}`.length * 6 + 8);
 
 /** Events of the queries and annotations on a time axis, in lanes, overlapping events stacked on rows. */
 export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
-  const { data, width, height, timeRange, timeZone, fieldConfig, replaceVariables, onChangeTimeRange } = props;
+  const { data, width, height, timeRange, timeZone, fieldConfig, replaceVariables, onChangeTimeRange, eventBus } =
+    props;
   const theme = useTheme2();
   const styles = useStyles2(getStyles);
+
   // Saved options may lack the newer ones; the title templates of the series take the dashboard variables.
   const options = useMemo(() => {
     const queries = Object.fromEntries(
@@ -46,6 +71,7 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
       annotations: { ...DEFAULT_OPTIONS.annotations, ...props.options.annotations },
     };
   }, [props.options, replaceVariables]);
+  const detailed = options.density === 'detailed' && width >= COMPACT_WIDTH;
   const from = timeRange.from.valueOf();
   const to = timeRange.to.valueOf();
 
@@ -63,19 +89,44 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     () => eventColors(events, data.series, fieldConfig, theme),
     [events, data.series, fieldConfig, theme]
   );
+  const iconOf = useMemo(() => {
+    const icons = new Map(options.iconMap.filter((i) => isIconName(i.icon)).map((i) => [i.type, i.icon as IconName]));
+    return (type: string) => icons.get(type);
+  }, [options.iconMap]);
 
+  // Local state, not saved: severities and types hidden from the legend, lanes collapsed or expanded, the drawer and
+  // the menu of the links.
+  const [hidden, setHidden] = useState<Hidden>(NOTHING_HIDDEN);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [drawer, setDrawer] = useState<DrawerContent>();
+  const [menu, setMenu] = useState<{ x: number; y: number; links: LinkModel[] }>();
+  const crosshair = useCrosshair(eventBus);
+
+  const legend = useMemo(() => legendEntries(events, colors), [events, colors]);
   const lanes = useMemo(() => {
     const laneOptions = options.lanes.map((l) => ({ ...l, label: l.label ? replaceVariables(l.label) : undefined }));
-    const placed = events.map((e, index) => ({ index, lane: e.lane, time: e.time, timeEnd: e.timeEnd }));
-    return assignLanes(placed, { ...options, lanes: laneOptions });
-  }, [events, options, replaceVariables]);
+    const placed = events.flatMap((e, index) =>
+      isShown(e, hidden) ? [{ index, lane: e.lane, time: e.time, timeEnd: e.timeEnd }] : []
+    );
+    return assignLanes(placed, { ...options, lanes: laneOptions, collapsed });
+  }, [events, hidden, options, replaceVariables, collapsed]);
   const laneOf = useMemo(() => {
     const labels: string[] = [];
     lanes.forEach((lane) => lane.items.forEach((item) => (labels[item.event.index] = lane.label)));
-    return labels;
-  }, [lanes]);
+    return (index: number) => labels[index] ?? events[index]?.lane ?? '';
+  }, [lanes, events]);
 
   const visibleMarkers = markers.markers.filter((m) => m.time >= from && m.time <= to);
+  const firstMarker = markers.markers[0];
+  const deltaOf = useCallback(
+    (index: number) =>
+      options.showDeltas && firstMarker && events[index]
+        ? { marker: firstMarker.label, text: formatDelta(events[index].time - firstMarker.time) }
+        : undefined,
+    [options.showDeltas, firstMarker, events]
+  );
+
+  const legendHeight = options.showLegend && events.length > 0 ? LEGEND_HEIGHT : 0;
   const axisHeight = AXIS_HEIGHT + (visibleMarkers.length ? MARKER_BAND : 0);
   const labelWidth = labelColumnWidth(
     lanes.map((l) => l.label),
@@ -93,28 +144,95 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     () => glyphBoxes(lanes, stack.tops, scale, options.rowHeight, events.length),
     [lanes, stack, scale, options.rowHeight, events.length]
   );
-  const scrollHeight = Math.max(0, height - axisHeight);
+  const clusters = useMemo(() => {
+    const items = lanes.flatMap((lane, l) =>
+      lane.items.map(({ event, row }) => {
+        const box = boxes[event.index];
+        return {
+          index: event.index,
+          lane: l,
+          row,
+          x: box.x + box.w / 2,
+          point: box.point,
+          rank: severityRank(events[event.index].severity),
+        };
+      })
+    );
+    return clusterPoints(items, options.clusterPx);
+  }, [lanes, boxes, events, options.clusterPx]);
+  // Room right of each single dot for its title, in the detailed mode, up to the next single or group.
+  const rooms = useMemo(() => {
+    if (!detailed) {
+      return undefined;
+    }
+    const drawn: GlyphBox[] = [
+      ...clusters.singles.map((i) => boxes[i]),
+      ...clusters.groups.map((g) => {
+        const box = boxes[g.top];
+        const w = groupWidth(g, box.h);
+        return { ...box, x: g.x - w / 2, w, point: false };
+      }),
+    ];
+    const roomOf = labelRooms(drawn, x1);
+    const byIndex: number[] = [];
+    clusters.singles.forEach((index, i) => (byIndex[index] = roomOf[i]));
+    return byIndex;
+  }, [detailed, clusters, boxes, x1]);
+  const scrollHeight = Math.max(0, height - axisHeight - legendHeight);
   const lanesHeight = Math.max(stack.total, scrollHeight);
 
   const linksOf = useCallback(
     (index: number) => eventLinks(events[index], data.series, { replaceVariables, timeZone }),
     [events, data.series, replaceVariables, timeZone]
   );
-  const intervalOf = useCallback(
-    (index: number) => {
-      const e = events[index];
-      return e?.timeEnd !== undefined ? { from: e.time, to: e.timeEnd } : undefined;
+
+  /** An event picked: its only link is followed, several are listed in a menu, none opens its card. */
+  const openEvent = useCallback(
+    (index: number, e: React.MouseEvent | React.KeyboardEvent) => {
+      const links = linksOf(index);
+      if (links.length === 1) {
+        followLink(links[0], e as React.MouseEvent);
+      } else if (links.length > 1) {
+        setMenu({ ...pointOf(e), links });
+      } else {
+        setDrawer({ kind: 'event', index });
+      }
     },
-    [events]
+    [linksOf]
   );
-  const { wrapperRef, hover, menu, closeMenu, selection, handlers } = useTimelineInteractions({
+
+  const { wrapperRef, hover, selection, handlers } = useTimelineInteractions({
     scale,
     x0,
     x1,
-    linksOf,
-    intervalOf,
     onChangeTimeRange,
-    follow: followLink,
+    onHover: (target) =>
+      crosshair.publish(
+        target === undefined
+          ? undefined
+          : events[target.kind === 'event' ? target.index : clusters.groups[target.index]?.top]?.time
+      ),
+    onActivate: (target: Target, e) => {
+      if (target.kind === 'lane') {
+        const lane = lanes.find((l) => l.name === target.name);
+        setCollapsed((c) => ({ ...c, [target.name]: !lane?.collapsed }));
+      } else if (target.kind === 'group') {
+        setDrawer({ kind: 'group', members: clusters.groups[target.index].members });
+      } else {
+        openEvent(target.index, e);
+      }
+    },
+    onDoubleClick: (target) => {
+      const event = target.kind === 'event' ? events[target.index] : undefined;
+      if (event?.timeEnd !== undefined) {
+        const margin = (event.timeEnd - event.time) / 10;
+        onChangeTimeRange({ from: event.time - margin, to: event.timeEnd + margin });
+      }
+    },
+    onEscape: () => {
+      setDrawer(undefined);
+      setMenu(undefined);
+    },
   });
 
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -123,23 +241,54 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     [id]
   );
 
-  const glyphs = useMemo(
-    () =>
-      events.map((event, index) => (
-        <EventGlyph
-          key={`${event.id}-${index}`}
-          index={index}
-          box={boxes[index]}
-          color={colors[index]}
-          title={event.title}
-          label={`${event.title}, ${event.lane}, ${dateTimeFormat(event.time, { format: 'YYYY-MM-DD HH:mm:ss', timeZone })}`}
-          open={event.open}
-          masks={masks}
-          textColor={theme.colors.getContrastText(colors[index])}
-        />
-      )),
-    [events, boxes, colors, masks, timeZone, theme]
-  );
+  // Singles and groups, in time order: the order of the keyboard.
+  const glyphs = useMemo(() => {
+    const time = (ms: number) => dateTimeFormat(ms, { format: TIME_FORMAT, timeZone });
+    const singles = clusters.singles.map((index) => {
+      const event = events[index];
+      return {
+        time: event.time,
+        element: (
+          <EventGlyph
+            key={`e-${event.id}-${index}`}
+            index={index}
+            box={boxes[index]}
+            color={colors[index]}
+            title={event.title}
+            delta={detailed ? deltaOf(index)?.text : undefined}
+            label={`${event.title}, ${laneOf(index)}, ${time(event.time)}`}
+            open={event.open}
+            masks={masks}
+            textColor={theme.colors.getContrastText(colors[index])}
+            labelColor={theme.colors.text.primary}
+            icon={iconOf(event.type)}
+            labelRoom={rooms?.[index]}
+          />
+        ),
+      };
+    });
+    const groups = clusters.groups.map((group, g) => {
+      const first = events[group.members[0]];
+      const box = boxes[group.top];
+      return {
+        time: first.time,
+        element: (
+          <GroupGlyph
+            key={`g-${g}-${first.id}`}
+            index={g}
+            x={group.x}
+            y={box.y}
+            h={box.h}
+            count={group.members.length}
+            color={colors[group.top]}
+            textColor={theme.colors.getContrastText(colors[group.top])}
+            label={`${group.members.length} events, ${laneOf(group.members[0])}, from ${time(first.time)}`}
+          />
+        ),
+      };
+    });
+    return [...singles, ...groups].sort((a, b) => a.time - b.time).map((g) => g.element);
+  }, [clusters, events, boxes, colors, masks, timeZone, theme, laneOf, iconOf, rooms, detailed, deltaOf]);
 
   if (events.length === 0) {
     return (
@@ -150,9 +299,23 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     );
   }
 
-  const hovered = hover !== undefined ? events[hover.index] : undefined;
-  const hoveredBox = hover !== undefined ? boxes[hover.index] : undefined;
   const markerColor = (color?: string) => theme.visualization.getColorByName(color || 'text');
+  const hoverGroup = hover?.target.kind === 'group' ? clusters.groups[hover.target.index] : undefined;
+  const hoverBox =
+    hover?.target.kind === 'event'
+      ? boxes[hover.target.index]
+      : hoverGroup
+        ? {
+            ...boxes[hoverGroup.top],
+            x: hoverGroup.x - groupWidth(hoverGroup, boxes[hoverGroup.top].h) / 2,
+            w: groupWidth(hoverGroup, boxes[hoverGroup.top].h),
+            point: true,
+          }
+        : undefined;
+  const crosshairX =
+    crosshair.time !== undefined && crosshair.time >= from && crosshair.time <= to
+      ? scale.toPx(crosshair.time)
+      : undefined;
 
   return (
     <div
@@ -169,17 +332,19 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
         <TimeAxis ticks={ticks} toPx={scale.toPx} y={axisHeight - 7} timeZone={timeZone} theme={theme} />
       </svg>
       <div className={styles.scroller} style={{ height: scrollHeight }}>
-        <svg width={width} height={lanesHeight} data-testid="lanes" data-x0={x0} data-x1={x1}>
+        <svg width={width} height={lanesHeight} data-testid="lanes" data-x0={x0} data-x1={x1} className={styles.lanes}>
           <OpenEndMasks masks={masks} />
           {lanes.map((lane, i) => (
             <Lane
               key={lane.name}
+              name={lane.name}
               label={lane.label}
               top={stack.tops[i]}
               height={stack.heights[i]}
               width={width}
               labelWidth={labelWidth}
               color={lane.color}
+              collapsed={lane.collapsed}
               striped={i % 2 === 1}
               theme={theme}
             />
@@ -193,13 +358,25 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
             <MarkerLine key={i} x={scale.toPx(m.time)} height={lanesHeight} color={markerColor(m.color)} />
           ))}
           {glyphs}
-          {hoveredBox && (
+          {crosshairX !== undefined && (
+            <line
+              data-testid="crosshair"
+              x1={crosshairX}
+              x2={crosshairX}
+              y1={0}
+              y2={lanesHeight}
+              stroke={theme.colors.text.secondary}
+              strokeDasharray="4 3"
+              pointerEvents="none"
+            />
+          )}
+          {hoverBox && (
             <rect
-              x={hoveredBox.x - 2}
-              y={hoveredBox.y - 2}
-              width={hoveredBox.w + 4}
-              height={hoveredBox.h + 4}
-              rx={hoveredBox.point ? hoveredBox.h / 2 + 2 : 4}
+              x={hoverBox.x - 2}
+              y={hoverBox.y - 2}
+              width={hoverBox.w + 4}
+              height={hoverBox.h + 4}
+              rx={hoverBox.point ? hoverBox.h / 2 + 2 : 4}
               fill="none"
               stroke={theme.colors.primary.border}
               strokeWidth={2}
@@ -208,6 +385,22 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
           )}
         </svg>
       </div>
+      {legendHeight > 0 && (
+        <Legend
+          entries={legend}
+          hidden={hidden}
+          iconOf={iconOf}
+          onToggle={(kind, value) =>
+            setHidden((h) => {
+              const next = new Set(h[kind]);
+              if (!next.delete(value)) {
+                next.add(value);
+              }
+              return { ...h, [kind]: next };
+            })
+          }
+        />
+      )}
       {selection && (
         <div
           data-testid="selection"
@@ -215,7 +408,7 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
           style={{ left: selection.from, width: selection.to - selection.from, height }}
         />
       )}
-      {hovered && hover && (
+      {hover && !drawer && (
         // In a portal, so that the panel does not cut it; on the side of the pointer with the most room.
         <Portal>
           <div
@@ -226,20 +419,46 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
               transform: `translate(${hover.x > window.innerWidth / 2 ? 'calc(-100% - 12px)' : '12px'}, ${hover.y > window.innerHeight / 2 ? 'calc(-100% - 12px)' : '12px'})`,
             }}
           >
-            <EventTooltip
-              event={hovered}
-              laneLabel={laneOf[hover.index]}
-              color={colors[hover.index]}
-              timeZone={timeZone}
-            />
+            {hover.target.kind === 'event' ? (
+              <EventTooltip
+                event={events[hover.target.index]}
+                laneLabel={laneOf(hover.target.index)}
+                color={colors[hover.target.index]}
+                timeZone={timeZone}
+                delta={deltaOf(hover.target.index)}
+              />
+            ) : (
+              hoverGroup && (
+                <GroupTooltip
+                  events={hoverGroup.members.map((i) => events[i])}
+                  colors={hoverGroup.members.map((i) => colors[i])}
+                  timeZone={timeZone}
+                />
+              )
+            )}
           </div>
         </Portal>
+      )}
+      {drawer && (
+        <DetailDrawer
+          content={drawer}
+          events={events}
+          colors={colors}
+          laneOf={laneOf}
+          deltaOf={deltaOf}
+          linksOf={linksOf}
+          timeZone={timeZone}
+          width={width}
+          onClose={() => setDrawer(undefined)}
+          onPick={openEvent}
+          onLink={followLink}
+        />
       )}
       {menu && (
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          onClose={closeMenu}
+          onClose={() => setMenu(undefined)}
           renderMenuItems={() =>
             linkModelToContextMenuItems(() => menu.links).map((item, i) => <MenuItem key={i} {...item} />)
           }
@@ -249,6 +468,15 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     </div>
   );
 };
+
+/** Where to open a menu: at the pointer, or at the centre of the element focused with the keyboard. */
+function pointOf(e: React.MouseEvent | React.KeyboardEvent) {
+  if ('clientX' in e) {
+    return { x: e.clientX, y: e.clientY };
+  }
+  const rect = e.target instanceof Element ? e.target.getBoundingClientRect() : undefined;
+  return { x: rect ? rect.left + rect.width / 2 : 0, y: rect ? rect.top + rect.height / 2 : 0 };
+}
 
 const getStyles = (theme: GrafanaTheme2) => ({
   wrapper: css({
@@ -262,6 +490,15 @@ const getStyles = (theme: GrafanaTheme2) => ({
   scroller: css({
     overflowY: 'auto',
     overflowX: 'hidden',
+  }),
+  lanes: css({
+    display: 'block',
+    '[data-event], [data-group], [data-lane-toggle]': { outline: 'none' },
+    '[data-event]:focus-visible > :first-child, [data-group]:focus-visible > :first-child': {
+      stroke: theme.colors.primary.border,
+      strokeWidth: 2,
+    },
+    '[data-lane-toggle]:focus-visible text': { textDecoration: 'underline' },
   }),
   empty: css({
     position: 'relative',

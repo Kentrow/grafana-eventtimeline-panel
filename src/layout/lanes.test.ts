@@ -92,6 +92,12 @@ describe('assignLanes', () => {
     ]);
   });
 
+  it('draws a collapsed lane on one row, its overlapping events over it', () => {
+    const events = [ev('a', 'L', '10:00', '10:30'), ev('b', 'L', '10:10', '10:40')];
+    const [lane] = assignLanes(events, { ...config, lanes: [{ name: 'L', collapsed: true }] });
+    expect([lane.collapsed, lane.rows, lane.items.map((i) => i.row)]).toEqual([true, 1, [0, 0]]);
+  });
+
   it('gives no lane without events', () => {
     expect(assignLanes([], config)).toEqual([]);
   });

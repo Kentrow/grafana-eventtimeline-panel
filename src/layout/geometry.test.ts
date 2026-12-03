@@ -1,4 +1,4 @@
-import { glyphBoxes } from './geometry';
+import { glyphBoxes, labelRooms } from './geometry';
 import { assignLanes, stackLanes } from './lanes';
 import { timeScale } from './scale';
 
@@ -24,5 +24,17 @@ describe('glyphBoxes', () => {
 
   it('gives a short interval a width of 4 px, in the next lane', () => {
     expect(boxes[2]).toMatchObject({ x: 100, y: 43, w: 4, point: false });
+  });
+});
+
+describe('labelRooms', () => {
+  it('gives each dot the room up to the next glyph of its row, or to the end of the plot', () => {
+    const boxes = [
+      { x: 93, y: 3, w: 14, h: 14, point: true },
+      { x: 150, y: 3, w: 20, h: 14, point: false },
+      { x: 300, y: 3, w: 14, h: 14, point: true },
+      { x: 100, y: 23, w: 14, h: 14, point: true },
+    ];
+    expect(labelRooms(boxes, 700)).toEqual([150 - 107, 0, 700 - 314, 700 - 114]);
   });
 });

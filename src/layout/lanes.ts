@@ -29,6 +29,8 @@ export interface LaneConfig {
   lanes: LaneOption[];
   showEmptyLanes: boolean;
   maxRowsPerLane: number;
+  /** Lanes collapsed or expanded since, by name, over the collapsed option of the lanes. */
+  collapsed?: Record<string, boolean>;
 }
 
 /**
@@ -77,12 +79,14 @@ export function assignLanes<T extends Placeable>(events: T[], config: LaneConfig
   const maxRows = Math.max(1, Math.floor(config.maxRowsPerLane) || 1);
   return names.map((name) => {
     const option = configured.get(name);
-    const { items, rows } = placeRows(byLane.get(name) ?? [], maxRows);
+    const collapsed = config.collapsed?.[name] ?? Boolean(option?.collapsed);
+    // A collapsed lane has one row: its overlapping events are drawn over each other.
+    const { items, rows } = placeRows(byLane.get(name) ?? [], collapsed ? 1 : maxRows);
     return {
       name,
       label: option?.label?.trim() || name,
       color: option?.color || undefined,
-      collapsed: Boolean(option?.collapsed),
+      collapsed,
       rows,
       items,
     };
@@ -104,9 +108,11 @@ export function stackLanes(lanes: Array<Pick<LaneLayout<unknown>, 'rows'>>, rowH
 
 /** Average width of a character of the labels, in px: the text is not measured. */
 const CHAR_WIDTH = 7;
+/** Margins of a label, and its collapse chevron, in px. */
+const LABEL_PADDING = 36;
 
 /** Width of the column of the lane labels: the longest label, between 80 px and 30 % of the panel. */
 export function labelColumnWidth(labels: string[], panelWidth: number): number {
   const longest = Math.max(0, ...labels.map((l) => l.length));
-  return Math.round(Math.min(Math.max(longest * CHAR_WIDTH + 24, 80), Math.max(80, panelWidth * 0.3)));
+  return Math.round(Math.min(Math.max(longest * CHAR_WIDTH + LABEL_PADDING, 80), Math.max(80, panelWidth * 0.3)));
 }

@@ -36,4 +36,8 @@ describe('options of the panel', () => {
       resolved: { color: 'green' },
     });
   });
+
+  it('asks Grafana for the annotations of the dashboard', () => {
+    expect(plugin.dataSupport.annotations).toBe(true);
+  });
 });

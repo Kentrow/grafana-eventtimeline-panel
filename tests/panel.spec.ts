@@ -93,3 +93,43 @@ test('draws the ALERTS of the Prometheus fixture as bars, one per firing period'
       .locator('rect')
   ).toBeVisible();
 });
+
+test('shows an annotation of the dashboard in the Annotations lane', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'annotations.json' });
+  const created = await page.request.post('/api/annotations', {
+    data: {
+      dashboardUID: dashboard.uid,
+      time: Date.parse('2026-10-30T10:15:00Z'),
+      tags: ['incident'],
+      text: 'War room opened',
+    },
+  });
+  expect(created.ok()).toBe(true);
+  const { id } = await created.json();
+  try {
+    const dashboardPage = await gotoDashboardPage(dashboard);
+    const panel = dashboardPage.getPanelByTitle('Deployments and annotations').locator;
+    await expect(panel.getByTestId('lane-label').filter({ hasText: 'Annotations' })).toBeVisible();
+    await expect(panel.getByRole('img', { name: /^War room opened,/ })).toBeVisible();
+  } finally {
+    await page.request.delete(`/api/annotations/${id}`);
+  }
+});
+
+test('hides the events of a type from the legend, and shows them again', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelByTitle('Incident story').locator;
+  const toggle = panel.getByTestId('legend').getByRole('button', { name: /^alert/ });
+  await toggle.click();
+  await expect(panel.getByTestId('event')).toHaveCount(14);
+  await toggle.click();
+  await expect(panel.getByTestId('event')).toHaveCount(17);
+});

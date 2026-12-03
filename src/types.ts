@@ -71,7 +71,15 @@ export interface MarkerOption {
   color?: string;
 }
 
-/** Options of the panel. Density, legend, icons and deltas come with the next milestones. */
+/** Icon of the events of a type, from the Grafana icon set. */
+export interface IconOption {
+  type: string;
+  icon: string;
+}
+
+export type Density = 'compact' | 'detailed';
+
+/** Options of the panel. */
 export interface EventTimelineOptions {
   fieldMapping: FieldMapping;
   queries: Record<string, QueryOptions>;
@@ -80,7 +88,15 @@ export interface EventTimelineOptions {
   /** Rows of a lane for overlapping events; the next overlapping ones are drawn over the last row. */
   maxRowsPerLane: number;
   rowHeight: number;
+  /** Detailed: titles right of the dots, and deltas. Compact below 500 px of width anyway. */
+  density: Density;
+  /** Dots closer than this, in px, are grouped. */
+  clusterPx: number;
+  showLegend: boolean;
+  iconMap: IconOption[];
   markers: MarkerOption[];
+  /** Difference of each event to the first marker, on hover and in the detailed mode. */
+  showDeltas: boolean;
   annotations: AnnotationOptions;
   /** Beyond this number of events, the latest ones are kept and a warning says so. */
   maxEvents: number;
@@ -93,7 +109,19 @@ export const DEFAULT_OPTIONS: EventTimelineOptions = {
   showEmptyLanes: false,
   maxRowsPerLane: 4,
   rowHeight: 24,
+  density: 'compact',
+  clusterPx: 12,
+  showLegend: true,
+  iconMap: [
+    { type: 'alert', icon: 'bell' },
+    { type: 'deploy', icon: 'rocket' },
+    { type: 'config', icon: 'cog' },
+    { type: 'ticket', icon: 'clipboard-alt' },
+    { type: 'log', icon: 'file-alt' },
+    { type: 'user', icon: 'user' },
+  ],
   markers: [],
+  showDeltas: true,
   annotations: { enabled: true, laneByTag: false },
   maxEvents: 5000,
 };

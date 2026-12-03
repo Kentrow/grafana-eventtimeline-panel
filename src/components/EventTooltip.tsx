@@ -11,13 +11,15 @@ interface Props {
   laneLabel: string;
   color: string;
   timeZone: TimeZone;
+  /** Difference to the first marker. */
+  delta?: { marker: string; text: string };
 }
 
 const MAX_LABELS = 12;
 const TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
 
 /** Card of an event, shown on hover. */
-export const EventTooltip = ({ event, laneLabel, color, timeZone }: Props) => {
+export const EventTooltip = ({ event, laneLabel, color, timeZone, delta }: Props) => {
   const styles = useStyles2(getStyles);
   const time = (ms: number) => dateTimeFormat(ms, { format: TIME_FORMAT, timeZone });
   const open = event.open;
@@ -39,6 +41,7 @@ export const EventTooltip = ({ event, laneLabel, color, timeZone }: Props) => {
         ? `${formatDuration(event.timeEnd - event.time)}${open ? ' or more' : ''}`
         : undefined,
     ],
+    [delta ? `From ${delta.marker}` : '', delta?.text],
     ['Severity', event.severity],
     ['Tags', event.tags?.join(', ')],
   ];

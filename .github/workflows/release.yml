@@ -26,7 +26,9 @@ jobs:
         with:
           # Same Node as the CI workflow.
           node-version: '24'
-          attestation: true
+          # Build provenance attestations need a public repository (or an organization): the private repository of a
+          # user account releases without one, until it is made public for the catalog.
+          attestation: ${{ !github.event.repository.private }}
           # Access policy token of the kentrow org (scope plugins:write), saved as a repository secret. See
           # https://grafana.com/developers/plugin-tools/publish-a-plugin/sign-a-plugin#generate-an-access-policy-token
           policy_token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}

@@ -3,15 +3,28 @@ import {
   FieldColorModeId,
   FieldConfigProperty,
   FieldType,
+  availableIconsIndex,
   MappingType,
   PanelPlugin,
   ValueMapping,
 } from '@grafana/data';
-import { ColorPickerInput, Input } from '@grafana/ui';
+import { ColorPickerInput, Combobox, Input } from '@grafana/ui';
 import { TimelinePanel } from './components/TimelinePanel';
 import { ListEditor } from './editor/ListEditor';
 import { QueriesEditor } from './editor/QueriesEditor';
-import { DEFAULT_OPTIONS, EVENT_ROLES, EventRole, EventTimelineOptions, LaneOption, MarkerOption } from './types';
+import {
+  DEFAULT_OPTIONS,
+  EVENT_ROLES,
+  EventRole,
+  EventTimelineOptions,
+  IconOption,
+  LaneOption,
+  MarkerOption,
+} from './types';
+
+const ICONS = Object.keys(availableIconsIndex)
+  .sort()
+  .map((name) => ({ value: name, label: name }));
 
 const DATA = ['Data'];
 const LANES = ['Lanes'];
@@ -63,6 +76,8 @@ const ROLE_HELP: Record<EventRole, [string, string]> = {
 };
 
 export const plugin = new PanelPlugin<EventTimelineOptions>(TimelinePanel)
+  // Grafana gives the annotations of the dashboard only to the panels that ask for them.
+  .setDataSupport({ annotations: true, alertStates: false })
   // The colour of an event comes from the field config of its severity: colour scheme, value mappings, thresholds.
   .useFieldConfig({
     disableStandardOptions: [
@@ -158,12 +173,73 @@ export const plugin = new PanelPlugin<EventTimelineOptions>(TimelinePanel)
         defaultValue: DEFAULT_OPTIONS.maxRowsPerLane,
         settings: { min: 1, max: 20, integer: true },
       })
+      .addRadio({
+        path: 'density',
+        name: 'Density',
+        description:
+          'Detailed: titles right of the dots, and deltas to the first marker. Compact below 500 px of width.',
+        category: APPEARANCE,
+        defaultValue: DEFAULT_OPTIONS.density,
+        settings: {
+          options: [
+            { value: 'compact', label: 'Compact' },
+            { value: 'detailed', label: 'Detailed' },
+          ],
+        },
+      })
       .addNumberInput({
         path: 'rowHeight',
         name: 'Row height',
         category: APPEARANCE,
         defaultValue: DEFAULT_OPTIONS.rowHeight,
         settings: { min: 12, max: 60, integer: true },
+      })
+      .addNumberInput({
+        path: 'clusterPx',
+        name: 'Grouping distance',
+        description: 'Dots closer than this, in px, are grouped into one with their count. 0 groups nothing.',
+        category: APPEARANCE,
+        defaultValue: DEFAULT_OPTIONS.clusterPx,
+        settings: { min: 0, max: 100, integer: true },
+      })
+      .addBooleanSwitch({
+        path: 'showLegend',
+        name: 'Legend',
+        description: 'Severities and types of the events; a click hides or shows them.',
+        category: APPEARANCE,
+        defaultValue: DEFAULT_OPTIONS.showLegend,
+      })
+      .addCustomEditor({
+        id: 'iconMap',
+        path: 'iconMap',
+        name: 'Icons',
+        description: 'Icon of the events of each type, from the Grafana icon set.',
+        category: APPEARANCE,
+        defaultValue: DEFAULT_OPTIONS.iconMap,
+        editor: ({ value, onChange }) =>
+          React.createElement(ListEditor<IconOption>, {
+            value,
+            onChange,
+            addLabel: 'Add icon',
+            newItem: () => ({ type: '', icon: 'circle' }),
+            renderItem: (item, update) =>
+              React.createElement(
+                React.Fragment,
+                null,
+                React.createElement(Input, {
+                  'aria-label': 'Event type',
+                  placeholder: 'Type',
+                  value: item.type,
+                  onChange: (e: React.ChangeEvent<HTMLInputElement>) => update({ ...item, type: e.target.value }),
+                }),
+                React.createElement(Combobox<string>, {
+                  'aria-label': 'Icon',
+                  options: ICONS,
+                  value: item.icon,
+                  onChange: (option: { value: string }) => update({ ...item, icon: option.value }),
+                })
+              ),
+          }),
       })
       .addCustomEditor({
         id: 'markers',
@@ -202,6 +278,13 @@ export const plugin = new PanelPlugin<EventTimelineOptions>(TimelinePanel)
                 })
               ),
           }),
+      })
+      .addBooleanSwitch({
+        path: 'showDeltas',
+        name: 'Deltas',
+        description: 'Difference of each event to the first marker, on hover and in the detailed mode.',
+        category: MARKERS,
+        defaultValue: DEFAULT_OPTIONS.showDeltas,
       })
       .addBooleanSwitch({
         path: 'annotations.enabled',
