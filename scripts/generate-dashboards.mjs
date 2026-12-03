@@ -155,9 +155,158 @@ const e2e = dashboard(
   }
 );
 
+const PROMETHEUS = { type: 'prometheus', uid: 'prometheus' };
+
+/** A range query of the Prometheus of the dev stack. */
+const promql = (refId, expr) => ({
+  datasource: PROMETHEUS,
+  refId,
+  expr,
+  range: true,
+  instant: false,
+  legendFormat: '__auto',
+});
+
+/** The Prometheus recipes of the README, on the live metrics of dev/exporter and the alerts of dev/rules.yml. */
+const live = dashboard(
+  'event-timeline-live',
+  'Event timeline live (Prometheus)',
+  [
+    {
+      ...panel(
+        1,
+        'Alerts, saturation and link state',
+        { h: 11, w: 24, x: 0, y: 0 },
+        {
+          targets: [
+            promql('alerts', 'ALERTS{alertstate="firing", severity=~"critical|warning"}'),
+            promql('saturation', 'rate(ifHCInOctets{ifName="wan0"}[2m]) * 8 / (ifHighSpeed * 1e6)'),
+            promql('links', 'ifOperStatus'),
+            promql('recording', 'cns:alert_firing'),
+          ],
+          description:
+            'ALERTS read by presence, a saturation and a link state read by threshold, and a 0/1 recording rule.',
+          // The labels of a series are not columns of its frame: a data link reads them as ${__field.labels.name}.
+          fieldConfig: {
+            defaults: {},
+            overrides: [
+              {
+                matcher: { id: 'byFrameRefID', options: 'alerts' },
+                properties: [
+                  {
+                    id: 'links',
+                    value: [
+                      {
+                        title: 'Alert in Prometheus',
+                        url: 'http://localhost:9090/alerts?search=${__field.labels.alertname}',
+                        targetBlank: true,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          options: {
+            queries: {
+              alerts: {
+                mode: 'series',
+                lane: 'Alerts',
+                series: { detection: 'presence', titleTemplate: '${alertname} · ${instance}' },
+              },
+              saturation: {
+                mode: 'series',
+                lane: 'WAN saturation',
+                series: { detection: 'threshold', threshold: 0.9, titleTemplate: 'WAN saturated ${instance}' },
+              },
+              links: {
+                mode: 'series',
+                lane: 'Links',
+                series: { detection: 'threshold', threshold: 1.5, titleTemplate: 'Link down ${ifName} ${instance}' },
+              },
+              recording: {
+                mode: 'series',
+                lane: 'Recording rule',
+                series: { detection: 'binary', titleTemplate: '${alertname} · ${instance}' },
+              },
+            },
+          },
+        }
+      ),
+      datasource: { type: 'datasource', uid: '-- Mixed --' },
+    },
+    {
+      id: 2,
+      type: 'timeseries',
+      title: 'WAN utilization',
+      datasource: PROMETHEUS,
+      gridPos: { h: 8, w: 24, x: 0, y: 11 },
+      targets: [{ ...promql('A', 'wan:utilization:ratio'), legendFormat: '{{instance}}' }],
+      fieldConfig: {
+        defaults: {
+          unit: 'percentunit',
+          min: 0,
+          max: 1,
+          thresholds: {
+            mode: 'absolute',
+            steps: [
+              { color: 'green', value: null },
+              { color: 'red', value: 0.9 },
+            ],
+          },
+          custom: { thresholdsStyle: { mode: 'line' } },
+        },
+        overrides: [],
+      },
+      options: { tooltip: { mode: 'multi' }, legend: { displayMode: 'list', placement: 'bottom' } },
+    },
+  ],
+  { time: { from: 'now-1h', to: 'now' }, refresh: '30s', timezone: '' }
+);
+
+/**
+ * The ALERTS captured from the dev stack (scripts/capture-prometheus-fixture.mjs), played back by TestData as raw
+ * frames on their own time range: the series mode, tested without a running Prometheus.
+ */
+const alertsFixture = JSON.parse(readFileSync(join(FIXTURES, 'prometheus-alerts.json'), 'utf8'));
+const series = dashboard(
+  'event-timeline-series',
+  'Event timeline series (Prometheus fixture)',
+  [
+    panel(
+      1,
+      'ALERTS by presence',
+      { h: 9, w: 24, x: 0, y: 0 },
+      {
+        targets: [
+          {
+            datasource: DATASOURCE,
+            refId: 'alerts',
+            scenarioId: 'raw_frame',
+            rawFrameContent: JSON.stringify(alertsFixture.frames),
+          },
+        ],
+        options: {
+          queries: {
+            alerts: { mode: 'series', lane: 'Alerts', series: { titleTemplate: '${alertname} · ${instance}' } },
+          },
+        },
+      }
+    ),
+  ],
+  {
+    time: {
+      from: new Date(alertsFixture.range.from).toISOString(),
+      to: new Date(alertsFixture.range.to).toISOString(),
+    },
+  }
+);
+
 for (const [file, content] of [
   ['incident-story.json', incidentStory],
   ['dashboard.json', e2e],
+  ['live.json', live],
+  ['series.json', series],
 ]) {
   writeFileSync(join(DASHBOARDS, file), `${JSON.stringify(content, null, 2)}\n`);
 }

@@ -49,6 +49,46 @@ describe('QueriesEditor', () => {
   });
 });
 
+describe('QueriesEditor, series mode', () => {
+  const item = { id: 'queries', name: 'Queries' };
+
+  it('offers the series mode, and its options only in that mode', () => {
+    const onChange = jest.fn();
+    const { rerender } = render(<QueriesEditor value={{}} onChange={onChange} context={context(['A'])} item={item} />);
+    expect(screen.queryByLabelText('Title template of query A')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Series' }));
+    expect(onChange).toHaveBeenCalledWith({ A: { mode: 'series' } });
+    rerender(
+      <QueriesEditor value={{ A: { mode: 'series' } }} onChange={onChange} context={context(['A'])} item={item} />
+    );
+    expect(screen.getByLabelText('Title template of query A')).toBeInTheDocument();
+  });
+
+  it('sets the options of the conversion', () => {
+    const onChange = jest.fn();
+    render(
+      <QueriesEditor
+        value={{ A: { mode: 'series', series: { detection: 'threshold' } } }}
+        onChange={onChange}
+        context={context(['A'])}
+        item={item}
+      />
+    );
+    const title = screen.getByLabelText('Title template of query A');
+    fireEvent.change(title, { target: { value: '${alertname} · ${instance}' } });
+    fireEvent.blur(title);
+    expect(onChange).toHaveBeenLastCalledWith({
+      A: { mode: 'series', series: { detection: 'threshold', titleTemplate: '${alertname} · ${instance}' } },
+    });
+    const threshold = screen.getByLabelText('Threshold of query A');
+    fireEvent.change(threshold, { target: { value: '0.9' } });
+    fireEvent.blur(threshold);
+    expect(onChange).toHaveBeenLastCalledWith({
+      A: { mode: 'series', series: { detection: 'threshold', threshold: 0.9 } },
+    });
+  });
+});
+
 describe('ListEditor', () => {
   interface Row {
     name: string;

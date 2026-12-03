@@ -25,8 +25,9 @@ function intervalVariables(replace: InterpolateFunction, from: number, to: numbe
 
 /**
  * Data links of an event, from the row of its query frame. The links of the field config defaults are on every
- * field: they are taken from the severity field, or else from the first field that has them, once. Links set on a
- * field by an override are kept too. Annotations have none.
+ * field: they are taken from the field of the event (the field of a series, whose labels they may read), else the
+ * severity field, else the first field that has them, once. Links set on a field by an override are kept too.
+ * Annotations have none.
  */
 export function eventLinks(event: NormalizedEvent, series: DataFrame[], context: LinkContext): LinkModel[] {
   const { frameIndex, rowIndex, annotation } = event.sourceRef;
@@ -38,7 +39,8 @@ export function eventLinks(event: NormalizedEvent, series: DataFrame[], context:
     event.timeEnd !== undefined
       ? intervalVariables(context.replaceVariables, event.time, event.timeEnd)
       : context.replaceVariables;
-  const preferred = frame.fields.find((f) => f.name === event.severityField);
+  const preferredName = event.sourceRef.field ?? event.severityField;
+  const preferred = frame.fields.find((f) => f.name === preferredName);
   const fields: Field[] = preferred ? [preferred, ...frame.fields.filter((f) => f !== preferred)] : frame.fields;
   const links: LinkModel[] = [];
   const seenConfig = new Set<string>();

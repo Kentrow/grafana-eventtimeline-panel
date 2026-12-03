@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (2026-12-03)
+
+- Series mode: numeric series turned into intervals, such as Prometheus `ALERTS`, a 0/1 recording rule, or a metric
+  above a threshold, without State timeline. Presence, binary and threshold detections, detected automatically; a gap
+  tolerance so that a missed scrape does not cut an interval; intervals active at the edges of the time range drawn
+  open; a title template of the labels; the colour of the `severity` label.
+- Options of the series mode for each query in **Data > Queries**.
+- The data links of a series event read its labels, as `${__field.labels.instance}`.
+- The card of an event is no longer cut by the edges of the panel, and keeps its width near the right edge.
+- README recipes for Prometheus alerts, a saturation and a link state.
+- Development stack with Prometheus, a fake SNMP exporter and alert rules, and a live dashboard of the Prometheus
+  recipes.
+
 ## 0.1.0 (2026-12-03)
 
 - Empty panel that installs and loads in Grafana 12.4 and later.

@@ -9,11 +9,42 @@ export const EVENT_ROLES: EventRole[] = ['time', 'timeEnd', 'title', 'text', 'la
 /** Field name of each role; an empty or missing one is found automatically. */
 export type FieldMapping = Partial<Record<EventRole, string>>;
 
+/** How a numeric series tells when its state is active. */
+export type SeriesDetection = 'auto' | 'presence' | 'binary' | 'threshold';
+
+/** Conversion of a numeric series into intervals (series mode). */
+export interface SeriesOptions {
+  detection: SeriesDetection;
+  /** Activation threshold of the binary and threshold detections. */
+  threshold: number;
+  thresholdDirection: 'above' | 'below';
+  /** Multiple of the step beyond which a gap between two active points closes the interval. */
+  gapTolerance: number;
+  /** The interval ends one step after its last active point. */
+  extendByStep: boolean;
+  /** Shorter intervals, in ms, are drawn as instant events. */
+  minDuration: number;
+  /** Title of the events, with the labels of the series as ${label}; empty for the alert name or series name. */
+  titleTemplate: string;
+}
+
+export const DEFAULT_SERIES_OPTIONS: SeriesOptions = {
+  detection: 'auto',
+  threshold: 0.5,
+  thresholdDirection: 'above',
+  gapTolerance: 2.5,
+  extendByStep: true,
+  minDuration: 0,
+  titleTemplate: '',
+};
+
 /** Options of one query, by refId. */
 export interface QueryOptions {
   mode?: QueryMode;
   /** Lane of all the events of the query, unless a lane field gives one. */
   lane?: string;
+  /** Options of the series mode. */
+  series?: Partial<SeriesOptions>;
 }
 
 export interface AnnotationOptions {
@@ -74,6 +105,8 @@ export interface SourceRef {
   rowIndex: number;
   /** The row is one of an annotation frame (`data.annotations`), not of a query frame. */
   annotation?: boolean;
+  /** Field that the event stands for, such as the field of a series: its links come first. */
+  field?: string;
 }
 
 /**

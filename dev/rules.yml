@@ -1,0 +1,22 @@
+groups:
+  - name: event-timeline
+    rules:
+      # Share of the speed of a WAN link in use, from 0 to 1.
+      - record: wan:utilization:ratio
+        expr: rate(ifHCInOctets[2m]) * 8 / (ifHighSpeed * 1e6)
+      # A 0/1 series that exists all the time, for the binary detection of the series mode.
+      - record: cns:alert_firing
+        expr: label_replace(wan:utilization:ratio > bool 0.9, "alertname", "WanSaturated", "", "")
+      - alert: WanSaturated
+        expr: wan:utilization:ratio > 0.9
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: WAN link {{ $labels.ifName }} of {{ $labels.instance }} saturated
+      - alert: LinkDown
+        expr: ifOperStatus != 1
+        labels:
+          severity: warning
+        annotations:
+          summary: Interface {{ $labels.ifName }} of {{ $labels.instance }} down

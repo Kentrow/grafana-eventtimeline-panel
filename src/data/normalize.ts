@@ -2,6 +2,7 @@ import { DataFrame, Field, FieldType } from '@grafana/data';
 import { annotationEvents } from './annotations';
 import { dedupe } from './dedupe';
 import { fieldName, findField, firstLine, hashId, splitTags, toEpochMs, toText } from './fields';
+import { seriesToIntervals } from './seriesToIntervals';
 import {
   EVENT_ROLES,
   EventRole,
@@ -215,16 +216,21 @@ function logEvents(frame: DataFrame, frameIndex: number, query: QueryOptions, is
 
 /**
  * Events of the frames of the queries, in the order of the frames and their rows, before any merge or cut. Frames of a
- * query in series mode are left to the conversion of series into intervals.
+ * query in series mode are converted into intervals, which needs the time range to tell the intervals cut by it; the
+ * extent of the data stands for it when none is given.
  */
-export function framesToEvents(frames: DataFrame[], options: EventTimelineOptions): Normalized {
+export function framesToEvents(frames: DataFrame[], options: EventTimelineOptions, range?: TimeBounds): Normalized {
   const events: NormalizedEvent[] = [];
   const issues = new Map<string, QueryIssues>();
   frames.forEach((frame, frameIndex) => {
     const refId = frame.refId ?? '';
     const query = options.queries[refId] ?? {};
     const mode = query.mode ?? 'events';
-    if (mode !== 'events' && mode !== 'logs') {
+    if (mode === 'ignore') {
+      return;
+    }
+    if (mode === 'series') {
+      events.push(...seriesToIntervals(frame, frameIndex, query, range ?? { from: -Infinity, to: Infinity }));
       return;
     }
     if (!issues.has(refId)) {
@@ -283,7 +289,7 @@ export function normalize(
   options: EventTimelineOptions,
   range: TimeBounds
 ): Normalized {
-  const fromFrames = framesToEvents(data.series, options);
+  const fromFrames = framesToEvents(data.series, options, range);
   const annotations = options.annotations.enabled ? annotationEvents(data.annotations ?? [], options.annotations) : [];
   let events = clipToRange(dedupe([...fromFrames.events, ...annotations]), range).sort((a, b) => a.time - b.time);
   const warnings = [...fromFrames.warnings];

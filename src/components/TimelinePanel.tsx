@@ -1,7 +1,7 @@
 import React, { useCallback, useId, useMemo } from 'react';
 import { css } from '@emotion/css';
 import { dateTimeForTimeZone, dateTimeFormat, GrafanaTheme2, PanelProps } from '@grafana/data';
-import { ContextMenu, linkModelToContextMenuItems, MenuItem, useStyles2, useTheme2 } from '@grafana/ui';
+import { ContextMenu, linkModelToContextMenuItems, MenuItem, Portal, useStyles2, useTheme2 } from '@grafana/ui';
 import { eventColors } from './colors';
 import { EventGlyph, OpenEndMasks } from './EventGlyph';
 import { EventTooltip } from './EventTooltip';
@@ -29,14 +29,23 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
   const { data, width, height, timeRange, timeZone, fieldConfig, replaceVariables, onChangeTimeRange } = props;
   const theme = useTheme2();
   const styles = useStyles2(getStyles);
-  const options = useMemo(
-    () => ({
+  // Saved options may lack the newer ones; the title templates of the series take the dashboard variables.
+  const options = useMemo(() => {
+    const queries = Object.fromEntries(
+      Object.entries(props.options.queries ?? {}).map(([refId, query]) => [
+        refId,
+        query.series?.titleTemplate
+          ? { ...query, series: { ...query.series, titleTemplate: replaceVariables(query.series.titleTemplate) } }
+          : query,
+      ])
+    );
+    return {
       ...DEFAULT_OPTIONS,
       ...props.options,
+      queries,
       annotations: { ...DEFAULT_OPTIONS.annotations, ...props.options.annotations },
-    }),
-    [props.options]
-  );
+    };
+  }, [props.options, replaceVariables]);
   const from = timeRange.from.valueOf();
   const to = timeRange.to.valueOf();
 
@@ -207,21 +216,24 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
         />
       )}
       {hovered && hover && (
-        <div
-          className={styles.tooltip}
-          style={{
-            left: hover.x,
-            top: hover.y,
-            transform: `translate(${hover.x > width / 2 ? 'calc(-100% - 12px)' : '12px'}, ${hover.y > height / 2 ? 'calc(-100% - 12px)' : '12px'})`,
-          }}
-        >
-          <EventTooltip
-            event={hovered}
-            laneLabel={laneOf[hover.index]}
-            color={colors[hover.index]}
-            timeZone={timeZone}
-          />
-        </div>
+        // In a portal, so that the panel does not cut it; on the side of the pointer with the most room.
+        <Portal>
+          <div
+            className={styles.tooltip}
+            style={{
+              left: hover.x,
+              top: hover.y,
+              transform: `translate(${hover.x > window.innerWidth / 2 ? 'calc(-100% - 12px)' : '12px'}, ${hover.y > window.innerHeight / 2 ? 'calc(-100% - 12px)' : '12px'})`,
+            }}
+          >
+            <EventTooltip
+              event={hovered}
+              laneLabel={laneOf[hover.index]}
+              color={colors[hover.index]}
+              timeZone={timeZone}
+            />
+          </div>
+        </Portal>
       )}
       {menu && (
         <ContextMenu
@@ -267,7 +279,10 @@ const getStyles = (theme: GrafanaTheme2) => ({
     pointerEvents: 'none',
   }),
   tooltip: css({
-    position: 'absolute',
+    position: 'fixed',
+    // Its own width, not the room left up to the edge of the panel: it is moved to the left of the pointer there.
+    width: 'max-content',
+    maxWidth: 420,
     zIndex: theme.zIndex.tooltip,
     padding: theme.spacing(1),
     background: theme.colors.background.elevated,

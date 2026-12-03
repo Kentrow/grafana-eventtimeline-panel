@@ -5,3 +5,11 @@ datasources:
     type: testdata
     uid: trlxrdZVk
     isDefault: true
+  # Prometheus of the dev stack (docker-compose.yaml), for the series mode.
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    jsonData:
+      timeInterval: 15s

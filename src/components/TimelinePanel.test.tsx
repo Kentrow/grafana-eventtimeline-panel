@@ -181,6 +181,25 @@ describe('TimelinePanel', () => {
     ]);
   });
 
+  it('draws the intervals of a series, titled from its labels and the dashboard variables', () => {
+    const times = Array.from({ length: 10 }, (_, i) => t('10:00') + i * 15_000);
+    const frame = toDataFrame({
+      refId: 'P',
+      fields: [
+        { name: 'Time', type: FieldType.time, values: times },
+        {
+          name: 'Value',
+          type: FieldType.number,
+          values: [1, 1, 1, 1, null, null, null, null, 1, 1],
+          labels: { alertname: 'LinkDown', instance: 'sw-01', severity: 'warning' },
+        },
+      ],
+    });
+    const queries = { P: { mode: 'series' as const, series: { titleTemplate: '${alertname} at $site' } } };
+    render(<TimelinePanel {...props([frame], { queries }, {}, { site: ['marseille'] })} />);
+    expect(screen.getAllByRole('img', { name: /^LinkDown at marseille,/ })).toHaveLength(2);
+  });
+
   it('shows the data warnings in a corner', () => {
     render(<TimelinePanel {...props(readme())} />);
     expect(within(screen.getByTestId('warnings')).getByText('1')).toBeInTheDocument();

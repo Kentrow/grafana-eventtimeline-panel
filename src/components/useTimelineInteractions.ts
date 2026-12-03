@@ -17,7 +17,7 @@ interface Options {
 
 export interface Hover {
   index: number;
-  /** Pointer, relative to the panel. */
+  /** Pointer, in the viewport. */
   x: number;
   y: number;
 }
@@ -62,8 +62,7 @@ export function useTimelineInteractions({ scale, x0, x1, linksOf, intervalOf, on
       setHover(undefined);
       return;
     }
-    const rect = wrapperRef.current?.getBoundingClientRect();
-    setHover({ index, x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0) });
+    setHover({ index, x: e.clientX, y: e.clientY });
   };
 
   const onMouseLeave = () => {

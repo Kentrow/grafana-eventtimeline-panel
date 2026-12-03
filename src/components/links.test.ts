@@ -1,4 +1,4 @@
-import { DataLink, FieldType, toDataFrame } from '@grafana/data';
+import { DataLink, Field, FieldType, InterpolateFunction, toDataFrame } from '@grafana/data';
 import { eventLinks } from './links';
 import { dashboardVariables } from '../testing/panel';
 import { NormalizedEvent } from '../types';
@@ -44,6 +44,26 @@ describe('eventLinks', () => {
     const frame = withLinks([{ title: 'Explore', url: 'https://grafana.example.net/explore?from=${__from}&to=$__to' }]);
     const [link] = eventLinks(event({ timeEnd: t('10:30') }), [frame], context);
     expect(link.href).toBe(`https://grafana.example.net/explore?from=${t('10:00')}&to=${t('10:30')}`);
+  });
+
+  it('resolves the labels of the series of an event, from its own field', () => {
+    // As Grafana's ${__field} macro does, from the field of the data context.
+    const replaceVariables: InterpolateFunction = (text, scopedVars) => {
+      const context = scopedVars?.__dataContext?.value as { field?: Field } | undefined;
+      return text.replace(/\$\{__field\.labels\.(\w+)\}/g, (_m, name: string) => context?.field?.labels?.[name] ?? '');
+    };
+    const links = [{ title: 'LibreNMS', url: 'https://librenms.example.net/device/${__field.labels.instance}' }];
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [t('10:00')], config: { links } },
+        { name: 'Value', type: FieldType.number, values: [1], labels: { instance: 'sw-01' }, config: { links } },
+      ],
+    });
+    const series = event({ sourceRef: { refId: 'A', frameIndex: 0, rowIndex: 0, field: 'Value' } });
+    expect(eventLinks(series, [frame], { replaceVariables }).map((l) => l.href)).toEqual([
+      'https://librenms.example.net/device/sw-01',
+    ]);
   });
 
   it('gives no link to an event without them, to an annotation, or to a missing frame', () => {

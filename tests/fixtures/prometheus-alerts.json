@@ -1,0 +1,325 @@
+{
+  "range": {
+    "from": 1796284920000,
+    "to": 1796287320000
+  },
+  "step": 60000,
+  "expected": [
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-marseille-02",
+      "start": 1796285479739,
+      "end": 1796285539739
+    },
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-lyon-01",
+      "start": 1796285524739,
+      "end": 1796285614739
+    },
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-marseille-02",
+      "start": 1796286019739,
+      "end": 1796286079739
+    },
+    {
+      "alertname": "WanSaturated",
+      "instance": "fw-marseille",
+      "start": 1796286049739,
+      "end": 1796286259739
+    },
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-lyon-01",
+      "start": 1796286304739,
+      "end": 1796286394739
+    },
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-marseille-02",
+      "start": 1796286559739,
+      "end": 1796286619739
+    },
+    {
+      "alertname": "WanSaturated",
+      "instance": "fw-lyon",
+      "start": 1796286769739,
+      "end": 1796286799739
+    },
+    {
+      "alertname": "WanSaturated",
+      "instance": "fw-marseille",
+      "start": 1796286949739,
+      "end": 1796287159739
+    },
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-lyon-01",
+      "start": 1796287084739,
+      "end": 1796287174739
+    },
+    {
+      "alertname": "LinkDown",
+      "instance": "sw-marseille-02",
+      "start": 1796287099739,
+      "end": 1796287159739
+    }
+  ],
+  "frames": [
+    {
+      "schema": {
+        "refId": "alerts",
+        "meta": {
+          "type": "timeseries-multi",
+          "typeVersion": [
+            0,
+            1
+          ],
+          "custom": {
+            "calculatedMinStep": 60000,
+            "resultType": "matrix"
+          },
+          "executedQueryString": "Expr: ALERTS{alertstate=\"firing\"}\nStep: 1m0s"
+        },
+        "fields": [
+          {
+            "name": "Time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            },
+            "config": {
+              "interval": 60000
+            }
+          },
+          {
+            "name": "ALERTS",
+            "type": "number",
+            "typeInfo": {
+              "frame": "float64"
+            },
+            "labels": {
+              "__name__": "ALERTS",
+              "alertname": "LinkDown",
+              "alertstate": "firing",
+              "ifName": "ge-0/0/1",
+              "instance": "sw-marseille-02",
+              "job": "snmp",
+              "severity": "warning",
+              "site": "marseille"
+            },
+            "config": {
+              "displayNameFromDS": "ALERTS{alertname=\"LinkDown\", alertstate=\"firing\", ifName=\"ge-0/0/1\", instance=\"sw-marseille-02\", job=\"snmp\", severity=\"warning\", site=\"marseille\"}"
+            }
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [
+            1796285520000,
+            1796286060000,
+            1796286600000,
+            1796287140000
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "schema": {
+        "refId": "alerts",
+        "meta": {
+          "type": "timeseries-multi",
+          "typeVersion": [
+            0,
+            1
+          ],
+          "custom": {
+            "resultType": "matrix"
+          }
+        },
+        "fields": [
+          {
+            "name": "Time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            },
+            "config": {
+              "interval": 60000
+            }
+          },
+          {
+            "name": "ALERTS",
+            "type": "number",
+            "typeInfo": {
+              "frame": "float64"
+            },
+            "labels": {
+              "__name__": "ALERTS",
+              "alertname": "LinkDown",
+              "alertstate": "firing",
+              "ifName": "ge-0/0/2",
+              "instance": "sw-lyon-01",
+              "job": "snmp",
+              "severity": "warning",
+              "site": "lyon"
+            },
+            "config": {
+              "displayNameFromDS": "ALERTS{alertname=\"LinkDown\", alertstate=\"firing\", ifName=\"ge-0/0/2\", instance=\"sw-lyon-01\", job=\"snmp\", severity=\"warning\", site=\"lyon\"}"
+            }
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [
+            1796285580000,
+            1796286360000,
+            1796287140000
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "schema": {
+        "refId": "alerts",
+        "meta": {
+          "type": "timeseries-multi",
+          "typeVersion": [
+            0,
+            1
+          ],
+          "custom": {
+            "resultType": "matrix"
+          }
+        },
+        "fields": [
+          {
+            "name": "Time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            },
+            "config": {
+              "interval": 60000
+            }
+          },
+          {
+            "name": "ALERTS",
+            "type": "number",
+            "typeInfo": {
+              "frame": "float64"
+            },
+            "labels": {
+              "__name__": "ALERTS",
+              "alertname": "WanSaturated",
+              "alertstate": "firing",
+              "ifName": "wan0",
+              "instance": "fw-lyon",
+              "job": "snmp",
+              "severity": "critical",
+              "site": "lyon"
+            },
+            "config": {
+              "displayNameFromDS": "ALERTS{alertname=\"WanSaturated\", alertstate=\"firing\", ifName=\"wan0\", instance=\"fw-lyon\", job=\"snmp\", severity=\"critical\", site=\"lyon\"}"
+            }
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [
+            1796286780000
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "schema": {
+        "refId": "alerts",
+        "meta": {
+          "type": "timeseries-multi",
+          "typeVersion": [
+            0,
+            1
+          ],
+          "custom": {
+            "resultType": "matrix"
+          }
+        },
+        "fields": [
+          {
+            "name": "Time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            },
+            "config": {
+              "interval": 60000
+            }
+          },
+          {
+            "name": "ALERTS",
+            "type": "number",
+            "typeInfo": {
+              "frame": "float64"
+            },
+            "labels": {
+              "__name__": "ALERTS",
+              "alertname": "WanSaturated",
+              "alertstate": "firing",
+              "ifName": "wan0",
+              "instance": "fw-marseille",
+              "job": "snmp",
+              "severity": "critical",
+              "site": "marseille"
+            },
+            "config": {
+              "displayNameFromDS": "ALERTS{alertname=\"WanSaturated\", alertstate=\"firing\", ifName=\"wan0\", instance=\"fw-marseille\", job=\"snmp\", severity=\"critical\", site=\"marseille\"}"
+            }
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [
+            1796286060000,
+            1796286120000,
+            1796286180000,
+            1796286240000,
+            1796286960000,
+            1796287020000,
+            1796287080000,
+            1796287140000
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

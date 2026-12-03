@@ -1,2 +1,4 @@
 # Written by scripts/generate-dashboards.mjs
 provisioning/dashboards/*.json
+# Written by scripts/capture-prometheus-fixture.mjs
+tests/fixtures/prometheus-alerts.json

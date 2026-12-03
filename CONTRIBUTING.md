@@ -13,7 +13,7 @@ Requirements: Node.js 24.5 or later, and Docker.
 npm install
 npm run hooks      # once: checks the commit messages
 npm run dev        # build in watch mode
-npm run server     # Grafana on http://localhost:3000, with the TestData data source
+npm run server     # Grafana on http://localhost:3000, Prometheus on :9090, fake exporter
 npm run typecheck
 npm run lint
 npm run test       # unit tests, watch mode; npm run test:ci for one run
@@ -48,8 +48,14 @@ plugin supports; set `GRAFANA_VERSION` to try another one.
   `loki-syslog.json`.
 - `annotations-*.json`: annotations as `/api/annotations` returns them, made into the frame that a panel receives.
 
-`npm run dashboards` writes the provisioned dashboards from the fixtures, as TestData CSV content queries:
-`incident-story.json`, the demo, and `dashboard.json`, the dashboard of the e2e tests. Never edit
+`prometheus-alerts.json` holds the `ALERTS` of the dev stack, as Grafana gives them to a panel, and the firing periods
+read from the raw evaluations of Prometheus, which the series mode must match within a step. To capture it again,
+let `npm run server` run for half an hour or more, then run `node scripts/capture-prometheus-fixture.mjs`.
+
+`npm run dashboards` writes the provisioned dashboards from the fixtures, as TestData queries:
+`incident-story.json`, the demo; `dashboard.json`, the dashboard of the e2e tests; `series.json`, the `ALERTS` fixture
+played back as raw frames; and `live.json`, the Prometheus recipes on the live metrics of `dev/exporter`, whose links
+saturate and ports go down now and then, and the alerts of `dev/rules.yml`. Never edit
 `provisioning/dashboards/*.json` by hand: change `scripts/generate-dashboards.mjs` and run it. The CI fails when the
 committed dashboards differ from what the script writes.
 

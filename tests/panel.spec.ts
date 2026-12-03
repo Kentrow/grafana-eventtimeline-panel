@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { test, expect } from '@grafana/plugin-e2e';
 
 // The provisioned dashboard.json feeds the panel the incident-story fixture through TestData (CSV content).
@@ -73,4 +75,21 @@ test('opens the link of a configuration change in a new tab', async ({
   const popup = page.waitForEvent('popup');
   await panel.getByRole('img', { name: /^Manual change: QoS profile/ }).click();
   expect((await popup).url()).toBe('https://oxidized.example.net/node/version/fw-marseille/1042');
+});
+
+test('draws the ALERTS of the Prometheus fixture as bars, one per firing period', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+}) => {
+  const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'prometheus-alerts.json'), 'utf8'));
+  const dashboard = await readProvisionedDashboard({ fileName: 'series.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelByTitle('ALERTS by presence').locator;
+  await expect(panel.getByTestId('event')).toHaveCount(fixture.expected.length);
+  await expect(
+    panel
+      .getByRole('img', { name: /^WanSaturated · fw-marseille,/ })
+      .first()
+      .locator('rect')
+  ).toBeVisible();
 });

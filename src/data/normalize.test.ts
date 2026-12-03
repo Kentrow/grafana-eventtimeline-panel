@@ -414,6 +414,21 @@ describe('normalize', () => {
     expect(warnings).toContainEqual({ message: '6 events: only the latest 4 are shown (Max events option).' });
   });
 
+  it('turns the series of a query in series mode into intervals, cut at the time range', () => {
+    const times = Array.from({ length: 8 }, (_, i) => t('10:00') + i * 15_000);
+    const frame = toDataFrame({
+      refId: 'P',
+      fields: [
+        { name: 'Time', type: FieldType.time, values: times },
+        { name: 'Value', type: FieldType.number, values: [0, 1, 1, 1, 0, 0, 0, 0], labels: { alertname: 'LinkDown' } },
+      ],
+    });
+    const queries = { P: { mode: 'series' as const, lane: 'Alerts' } };
+    const { events } = normalize({ series: [frame] }, options({ queries }), RANGE);
+    expect(events.map(summary)).toEqual(['10:00 10:01 [Alerts/alert] LinkDown']);
+    expect([events[0].time, events[0].timeEnd]).toEqual([times[1], times[4]]);
+  });
+
   it('gives no event and no warning without data', () => {
     expect(normalize({ series: [] }, options(), RANGE)).toEqual({ events: [], warnings: [] });
   });

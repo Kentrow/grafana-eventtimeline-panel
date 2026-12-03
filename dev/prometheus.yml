@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/rules.yml
+
+scrape_configs:
+  - job_name: snmp
+    # The exporter speaks for the devices: their instance label is kept, not replaced by the exporter address.
+    honor_labels: true
+    static_configs:
+      - targets: ['exporter:9105']

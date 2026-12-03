@@ -1,0 +1,212 @@
+{
+  "uid": "event-timeline-live",
+  "title": "Event timeline live (Prometheus)",
+  "tags": [
+    "event-timeline"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "refresh": "30s",
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "kentrow-eventtimeline-panel",
+      "title": "Alerts, saturation and link state",
+      "description": "ALERTS read by presence, a saturation and a link state read by threshold, and a 0/1 recording rule.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "alerts",
+          "expr": "ALERTS{alertstate=\"firing\", severity=~\"critical|warning\"}",
+          "range": true,
+          "instant": false,
+          "legendFormat": "__auto"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "saturation",
+          "expr": "rate(ifHCInOctets{ifName=\"wan0\"}[2m]) * 8 / (ifHighSpeed * 1e6)",
+          "range": true,
+          "instant": false,
+          "legendFormat": "__auto"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "links",
+          "expr": "ifOperStatus",
+          "range": true,
+          "instant": false,
+          "legendFormat": "__auto"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "recording",
+          "expr": "cns:alert_firing",
+          "range": true,
+          "instant": false,
+          "legendFormat": "__auto"
+        }
+      ],
+      "options": {
+        "queries": {
+          "alerts": {
+            "mode": "series",
+            "lane": "Alerts",
+            "series": {
+              "detection": "presence",
+              "titleTemplate": "${alertname} · ${instance}"
+            }
+          },
+          "saturation": {
+            "mode": "series",
+            "lane": "WAN saturation",
+            "series": {
+              "detection": "threshold",
+              "threshold": 0.9,
+              "titleTemplate": "WAN saturated ${instance}"
+            }
+          },
+          "links": {
+            "mode": "series",
+            "lane": "Links",
+            "series": {
+              "detection": "threshold",
+              "threshold": 1.5,
+              "titleTemplate": "Link down ${ifName} ${instance}"
+            }
+          },
+          "recording": {
+            "mode": "series",
+            "lane": "Recording rule",
+            "series": {
+              "detection": "binary",
+              "titleTemplate": "${alertname} · ${instance}"
+            }
+          }
+        }
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "alerts"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Alert in Prometheus",
+                    "url": "http://localhost:9090/alerts?search=${__field.labels.alertname}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "WAN utilization",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "wan:utilization:ratio",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}
