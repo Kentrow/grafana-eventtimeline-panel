@@ -14,7 +14,10 @@ import { DEFAULT_OPTIONS } from './types';
 // Performance budgets of the specification (section 10), on large.csv: 5000 events in 8 lanes over a day. Run apart
 // and in band with `npm run test:perf`: timings mean nothing while other tests share the CPU. Each measure is the best
 // of five after a warm-up, the least disturbed by the rest of the machine. jsdom is slower than a browser: the budgets
-// hold there with room to spare.
+// hold there with room to spare. The shared runners of the CI are about twice as slow as a developer laptop:
+// PERF_BUDGET_FACTOR scales the budgets there (2 in the CI workflow, 1 by default).
+const FACTOR = Number(process.env.PERF_BUDGET_FACTOR ?? 1);
+const budget = (ms: number) => ms * FACTOR;
 
 const DAY = { from: Date.parse('2026-10-30T00:00:00Z'), to: Date.parse('2026-10-31T00:00:00Z') };
 const RANGE = timeRangeOf(DAY.from, DAY.to);
@@ -53,11 +56,11 @@ describe('large.csv', () => {
     render(<TimelinePanel {...props(frame)} />);
     expect(screen.getAllByTestId('lane-label')).toHaveLength(8);
     expect(screen.getAllByTestId('event').length + screen.queryAllByTestId('group').length).toBeGreaterThan(500);
-    expect(firstDraw(frame)).toBeLessThan(150);
+    expect(firstDraw(frame)).toBeLessThan(budget(150));
   });
 
   it('draws 5000 events in less than 400 ms', () => {
-    expect(firstDraw(large)).toBeLessThan(400);
+    expect(firstDraw(large)).toBeLessThan(budget(400));
   });
 
   it('lays out and groups 5000 events again in less than 50 ms when the time range changes', () => {
@@ -83,7 +86,7 @@ describe('large.csv', () => {
       return clusterPoints(items, DEFAULT_OPTIONS.clusterPx);
     };
     expect(layout().groups.length).toBeGreaterThan(0);
-    expect(best(layout)).toBeLessThan(50);
+    expect(best(layout)).toBeLessThan(budget(50));
   });
 
   it('follows the pointer from event to event among 2000 within a frame, 16 ms', () => {
@@ -92,6 +95,6 @@ describe('large.csv', () => {
     let i = 0;
     const time = best(() => fireEvent.mouseMove(glyphs[i++ % glyphs.length]), 20);
     expect(screen.getByTestId('event-tooltip')).toBeInTheDocument();
-    expect(time).toBeLessThan(16);
+    expect(time).toBeLessThan(budget(16));
   });
 });

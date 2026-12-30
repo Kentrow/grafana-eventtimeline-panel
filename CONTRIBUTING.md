@@ -17,7 +17,7 @@ npm run server     # Grafana on http://localhost:3000, Prometheus on :9090, fake
 npm run typecheck
 npm run lint
 npm run test       # unit tests, watch mode; npm run test:ci for one run
-npm run test:perf  # performance budgets of large.csv, run apart and in band
+npm run test:perf  # performance budgets of large.csv, run apart and in band (PERF_BUDGET_FACTOR=2 on a slow machine)
 npm run e2e        # Playwright tests against the running server, memory over 100 refreshes included
 npm run e2e:visual # screenshots of the incident story compared with their baselines, in Docker
 ```

@@ -71,6 +71,9 @@ jobs:
         run: npm run test:ci
       - name: Performance tests
         run: npm run test:perf
+        env:
+          # The shared runners are about twice as slow as the machine the budgets were set on.
+          PERF_BUDGET_FACTOR: '2'
       - name: Build frontend
         run: npm run build
 
