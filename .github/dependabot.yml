@@ -22,6 +22,9 @@ updates:
       # fails on load. Wait for @grafana/eslint-config to move to it.
       - dependency-name: '@stylistic/eslint-plugin'
         update-types: ['version-update:semver-major']
+      # Published out of the Grafana version numbers: it kept @grafana/ui out of the updates of the other packages.
+      - dependency-name: '@grafana/ui'
+        versions: ['>=100.0.0']
       # Node types follow the oldest supported Node version (24, required by @grafana/sign-plugin), not the latest one.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
