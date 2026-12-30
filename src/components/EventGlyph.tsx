@@ -5,7 +5,8 @@ import { GlyphBox } from '../layout/geometry';
 import { OpenEnds } from '../types';
 
 interface Props {
-  index: number;
+  /** Id of the event: what the pointer and the keyboard are on, whatever its place in a refreshed list. */
+  id: string;
   box: GlyphBox;
   color: string;
   /** Text written in a bar, or right of a dot in the detailed mode. */
@@ -53,28 +54,14 @@ const GlyphIcon = ({ name, x, y, color }: { name: IconName; x: number; y: number
  * fits, and of a dot right of it in the detailed mode. Focusable, for the keyboard.
  */
 export const EventGlyph = React.memo(
-  ({
-    index,
-    box,
-    color,
-    title,
-    delta,
-    label,
-    open,
-    masks,
-    textColor,
-    labelColor,
-    icon,
-    labelRoom,
-    overflow,
-  }: Props) => {
+  ({ id, box, color, title, delta, label, open, masks, textColor, labelColor, icon, labelRoom, overflow }: Props) => {
     const { x, y, w, h, point } = box;
     const withIcon = icon && h >= ICON_SIZE + 2;
     if (point) {
       const text =
         !overflow && labelRoom !== undefined && labelRoom > 0 ? fitWithDelta(title, delta, labelRoom - 6) : undefined;
       return (
-        <g data-testid="event" data-event={index} data-icon={icon} role="img" aria-label={label} tabIndex={0}>
+        <g data-testid="event" data-event={id} data-icon={icon} role="img" aria-label={label} tabIndex={0}>
           <circle cx={x + w / 2} cy={y + h / 2} r={h / 2} fill={color} />
           {withIcon && (
             <GlyphIcon name={icon} x={x + (w - ICON_SIZE) / 2} y={y + (h - ICON_SIZE) / 2} color={textColor} />
@@ -100,7 +87,7 @@ export const EventGlyph = React.memo(
     return (
       <g
         data-testid="event"
-        data-event={index}
+        data-event={id}
         data-open={open}
         data-icon={icon}
         role="img"
@@ -144,7 +131,8 @@ function fitWithDelta(title: string, delta: string | undefined, width: number): 
 }
 
 interface GroupProps {
-  index: number;
+  /** Id of the first event of the group. */
+  id: string;
   x: number;
   y: number;
   h: number;
@@ -155,11 +143,11 @@ interface GroupProps {
 }
 
 /** Dot of a group of events too close to be told apart, with their count. */
-export const GroupGlyph = React.memo(({ index, x, y, h, count, color, textColor, label }: GroupProps) => {
+export const GroupGlyph = React.memo(({ id, x, y, h, count, color, textColor, label }: GroupProps) => {
   const text = `×${count}`;
   const w = Math.max(h, text.length * 6 + 8);
   return (
-    <g data-testid="group" data-group={index} role="img" aria-label={label} tabIndex={0}>
+    <g data-testid="group" data-group={id} role="img" aria-label={label} tabIndex={0}>
       <rect x={x - w / 2} y={y} width={w} height={h} rx={h / 2} fill={color} />
       <text x={x} y={y + h / 2} textAnchor="middle" dominantBaseline="central" fontSize={10} fill={textColor}>
         {text}

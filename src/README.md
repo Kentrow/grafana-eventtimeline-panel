@@ -149,7 +149,7 @@ switch the colour scheme to **From thresholds**. The colour of an annotation, wh
 | Click an event               | Its data link; a menu when it has several; its card in a drawer when it has none            |
 | Click a group                | The list of its events in the drawer, each one opening its own links or card                |
 | Drag across the lanes        | Zooms the dashboard on the range                                                            |
-| Double-click a bar           | Zooms the dashboard on the bar, with a tenth of its duration on each side                   |
+| Double-click a bar           | Zooms the dashboard on the bar, with a tenth of its duration on each side, without its link |
 | Click the label of a lane    | Collapses it to one row, or expands it                                                      |
 | Click an entry of the legend | Hides or shows the events of a severity or a type                                           |
 | Hover another panel          | A line at the hovered time, with the shared crosshair of the dashboard                      |

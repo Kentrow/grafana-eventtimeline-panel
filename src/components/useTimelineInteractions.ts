@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AbsoluteTimeRange } from '@grafana/data';
 import { TimeScale } from '../layout/scale';
 
-/** What the pointer or the keyboard is on: an event, a group of events, or the label of a lane. */
-export type Target =
-  { kind: 'event'; index: number } | { kind: 'group'; index: number } | { kind: 'lane'; name: string };
+/**
+ * What the pointer or the keyboard is on: an event by its id, a group by the id of its first event, or the label of a
+ * lane. Ids, not places in the list of events: after a refresh of the data, the same place can hold another event.
+ */
+export type Target = { kind: 'event'; id: string } | { kind: 'group'; id: string } | { kind: 'lane'; name: string };
 
 export interface Hover {
   target: Extract<Target, { kind: 'event' | 'group' }>;
@@ -39,12 +41,12 @@ export function targetOf(element: EventTarget | null): Target | undefined {
     return { kind: 'lane', name: found.getAttribute('data-lane-toggle')! };
   }
   return found.hasAttribute('data-group')
-    ? { kind: 'group', index: Number(found.getAttribute('data-group')) }
-    : { kind: 'event', index: Number(found.getAttribute('data-event')) };
+    ? { kind: 'group', id: found.getAttribute('data-group')! }
+    : { kind: 'event', id: found.getAttribute('data-event')! };
 }
 
 const sameTarget = (a: Hover['target'] | undefined, b: Hover['target'] | undefined) =>
-  a?.kind === b?.kind && a?.index === b?.index;
+  a?.kind === b?.kind && a?.id === b?.id;
 
 /**
  * Pointer and keyboard interactions of the timeline: hover, click and Enter, a range selected with the pointer, double
