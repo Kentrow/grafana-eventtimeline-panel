@@ -29,7 +29,9 @@ export const DetailDrawer = (props: Props) => {
   const { content, events, colors, laneOf, deltaOf, linksOf, timeZone, width, onClose, onPick, onLink } = props;
   const styles = useStyles2(getStyles);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), [content]);
+  // Focused when it opens or shows other events, not when a refresh moves them in the list.
+  const shown = (content.kind === 'event' ? [content.index] : content.members).map((i) => events[i]?.id).join('\n');
+  useEffect(() => ref.current?.focus(), [shown]);
   const time = (ms: number) => dateTimeFormat(ms, { format: 'HH:mm:ss', timeZone });
   const links = content.kind === 'event' ? linksOf(content.index) : [];
   return (

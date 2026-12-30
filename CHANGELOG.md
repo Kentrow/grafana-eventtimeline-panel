@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.4 (2026-12-30)
+
+- The card and the drawer stay on their event when the data is refreshed, instead of showing the event that took its
+  place in the list; the drawer closes when its event is gone, and the panel no longer breaks when the list gets
+  shorter. The keyboard focus stays on its event too.
+- The markers, the deltas, the labels of the lanes and the titles of the series follow a change of a dashboard
+  variable, without a reload of the page.
+- A double click on a bar with one data link zooms on the bar without following the link; a single click follows it
+  after the delay of a double click.
+
 ## 1.0.3 (2026-12-03)
 
 - A comment of the test helpers no longer names the query endpoint of Grafana, which the catalog checks took for a

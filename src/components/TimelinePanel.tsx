@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { css } from '@emotion/css';
 import { dateTimeForTimeZone, GrafanaTheme2, IconName, isIconName, LinkModel, PanelProps } from '@grafana/data';
 import { ContextMenu, linkModelToContextMenuItems, MenuItem, Portal, useStyles2, useTheme2 } from '@grafana/ui';
@@ -13,6 +13,7 @@ import { eventLinks, followLink } from './links';
 import { MarkerLabel, MarkerLine } from './Marker';
 import { TimeAxis } from './TimeAxis';
 import { useCrosshair } from './useCrosshair';
+import { useInterpolation } from './useInterpolation';
 import { Target, useTimelineInteractions } from './useTimelineInteractions';
 import { WarningIndicator } from './WarningIndicator';
 import { resolveMarkers } from '../data/markers';
@@ -36,6 +37,19 @@ const COMPACT_WIDTH = 500;
 
 const NOTHING_HIDDEN: Hidden = { severities: new Set(), types: new Set() };
 
+/** Longest time between the two clicks of a double click, in ms. */
+const DOUBLE_CLICK_DELAY = 300;
+
+/** The drawer, by the ids of its events: their places in the list change with the data. */
+type DrawerRef = { kind: 'event'; id: string } | { kind: 'group'; ids: string[] };
+
+/** The texts of the options that take the dashboard variables. */
+const variableTexts = (options: Partial<EventTimelineOptions>) => [
+  ...Object.values(options.queries ?? {}).flatMap((q) => (q.series?.titleTemplate ? [q.series.titleTemplate] : [])),
+  ...(options.markers ?? []).flatMap((m) => [m.label, m.value]),
+  ...(options.lanes ?? []).flatMap((l) => (l.label ? [l.label] : [])),
+];
+
 /** Width of the dot of a group with its count. */
 const groupWidth = (group: Cluster, h: number) => Math.max(h, `×${group.members.length}`.length * 6 + 8);
 
@@ -47,14 +61,15 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
   const styles = useStyles2(getStyles);
 
   // Saved options may lack the newer ones, or be of a wrong shape: their defaults apply. The title templates of the
-  // series take the dashboard variables.
+  // series, the markers and the labels of the lanes take the dashboard variables, followed when they change.
+  const saved = useMemo(() => sanitizeOptions(props.options), [props.options]);
+  const interpolate = useInterpolation(variableTexts(saved), replaceVariables);
   const options = useMemo(() => {
-    const saved = sanitizeOptions(props.options);
     const queries = Object.fromEntries(
       Object.entries(saved.queries ?? {}).map(([refId, query]) => [
         refId,
         query.series?.titleTemplate
-          ? { ...query, series: { ...query.series, titleTemplate: replaceVariables(query.series.titleTemplate) } }
+          ? { ...query, series: { ...query.series, titleTemplate: interpolate(query.series.titleTemplate) } }
           : query,
       ])
     );
@@ -64,7 +79,7 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
       queries,
       annotations: { ...DEFAULT_OPTIONS.annotations, ...saved.annotations },
     };
-  }, [props.options, replaceVariables]);
+  }, [saved, interpolate]);
   const detailed = options.density === 'detailed' && width >= COMPACT_WIDTH;
   const from = timeRange.from.valueOf();
   const to = timeRange.to.valueOf();
@@ -74,10 +89,7 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     [data.series, data.annotations, options, from, to]
   );
   const events = normalized.events;
-  const markers = useMemo(
-    () => resolveMarkers(options.markers, (text) => replaceVariables(text)),
-    [options.markers, replaceVariables]
-  );
+  const markers = useMemo(() => resolveMarkers(options.markers, interpolate), [options.markers, interpolate]);
   const warnings = useMemo(() => [...normalized.warnings, ...markers.warnings], [normalized, markers]);
   const colors = useMemo(
     () => eventColors(events, data.series, fieldConfig, theme),
@@ -92,18 +104,18 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
   // the menu of the links.
   const [hidden, setHidden] = useState<Hidden>(NOTHING_HIDDEN);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [drawer, setDrawer] = useState<DrawerContent>();
+  const [drawer, setDrawer] = useState<DrawerRef>();
   const [menu, setMenu] = useState<{ x: number; y: number; links: LinkModel[] }>();
   const crosshair = useCrosshair(eventBus);
 
   const legend = useMemo(() => legendEntries(events, colors), [events, colors]);
   const lanes = useMemo(() => {
-    const laneOptions = options.lanes.map((l) => ({ ...l, label: l.label ? replaceVariables(l.label) : undefined }));
+    const laneOptions = options.lanes.map((l) => ({ ...l, label: l.label ? interpolate(l.label) : undefined }));
     const placed = events.flatMap((e, index) =>
       isShown(e, hidden) ? [{ index, lane: e.lane, time: e.time, timeEnd: e.timeEnd }] : []
     );
     return assignLanes(placed, { ...options, lanes: laneOptions, collapsed });
-  }, [events, hidden, options, replaceVariables, collapsed]);
+  }, [events, hidden, options, interpolate, collapsed]);
   const overflowing = useMemo(
     () => new Set(lanes.flatMap((lane) => lane.items.filter((i) => i.overflow).map((i) => i.event.index))),
     [lanes]
@@ -158,6 +170,21 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
     );
     return clusterPoints(items, options.clusterPx);
   }, [lanes, boxes, events, options.clusterPx]);
+  // Events by id, groups by the id of their first event: what the pointer, the keyboard and the drawer are on.
+  const indexOf = useMemo(() => new Map(events.map((e, i) => [e.id, i])), [events]);
+  const groupOf = useMemo(() => new Map(clusters.groups.map((g) => [events[g.members[0]].id, g])), [clusters, events]);
+  const drawerContent = useMemo((): DrawerContent | undefined => {
+    if (drawer?.kind === 'event') {
+      const index = indexOf.get(drawer.id);
+      return index === undefined ? undefined : { kind: 'event', index };
+    }
+    const members = drawer?.ids.flatMap((id) => indexOf.get(id) ?? []) ?? [];
+    return members.length ? { kind: 'group', members } : undefined;
+  }, [drawer, indexOf]);
+  // Its events gone with a refresh: the drawer closes, and stays closed if they come back.
+  if (drawer && !drawerContent) {
+    setDrawer(undefined);
+  }
   // Room right of each single dot for its title, in the detailed mode, up to the next single or group.
   const rooms = useMemo(() => {
     if (!detailed) {
@@ -193,11 +220,31 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
       } else if (links.length > 1) {
         setMenu({ ...pointOf(e), links });
       } else {
-        setDrawer({ kind: 'event', index });
+        setDrawer({ kind: 'event', id: events[index].id });
       }
     },
-    [linksOf]
+    [linksOf, events]
   );
+
+  // A click on a bar with one link waits for a second one: a double click zooms on the bar without following the link.
+  const pendingClick = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancelClick = () => {
+    clearTimeout(pendingClick.current);
+    pendingClick.current = undefined;
+  };
+  useEffect(() => cancelClick, []);
+  const clickEvent = (index: number, e: React.MouseEvent | React.KeyboardEvent) => {
+    const waits = 'detail' in e && 'clientX' in e && events[index].timeEnd !== undefined && linksOf(index).length === 1;
+    if (!waits) {
+      openEvent(index, e);
+    } else if (e.detail <= 1) {
+      cancelClick();
+      pendingClick.current = setTimeout(() => {
+        pendingClick.current = undefined;
+        openEvent(index, e);
+      }, DOUBLE_CLICK_DELAY);
+    }
+  };
 
   const { wrapperRef, hover, selection, handlers } = useTimelineInteractions({
     scale,
@@ -208,21 +255,29 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
       crosshair.publish(
         target === undefined
           ? undefined
-          : events[target.kind === 'event' ? target.index : clusters.groups[target.index]?.top]?.time
+          : events[(target.kind === 'event' ? indexOf.get(target.id) : groupOf.get(target.id)?.top) ?? -1]?.time
       ),
     onActivate: (target: Target, e) => {
       if (target.kind === 'lane') {
         const lane = lanes.find((l) => l.name === target.name);
         setCollapsed((c) => ({ ...c, [target.name]: !lane?.collapsed }));
       } else if (target.kind === 'group') {
-        setDrawer({ kind: 'group', members: clusters.groups[target.index].members });
+        const group = groupOf.get(target.id);
+        if (group) {
+          setDrawer({ kind: 'group', ids: group.members.map((i) => events[i].id) });
+        }
       } else {
-        openEvent(target.index, e);
+        const index = indexOf.get(target.id);
+        if (index !== undefined) {
+          clickEvent(index, e);
+        }
       }
     },
     onDoubleClick: (target) => {
-      const event = target.kind === 'event' ? events[target.index] : undefined;
+      const index = target.kind === 'event' ? indexOf.get(target.id) : undefined;
+      const event = index === undefined ? undefined : events[index];
       if (event?.timeEnd !== undefined) {
+        cancelClick();
         const margin = (event.timeEnd - event.time) / 10;
         onChangeTimeRange({ from: event.time - margin, to: event.timeEnd + margin });
       }
@@ -258,8 +313,8 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
         time: event.time,
         element: (
           <EventGlyph
-            key={`e-${event.id}-${index}`}
-            index={index}
+            key={`e-${event.id}`}
+            id={event.id}
             box={boxes[index]}
             color={colors[index]}
             title={event.title}
@@ -276,15 +331,15 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
         ),
       };
     });
-    const groups = clusters.groups.map((group, g) => {
+    const groups = clusters.groups.map((group) => {
       const first = events[group.members[0]];
       const box = boxes[group.top];
       return {
         time: first.time,
         element: (
           <GroupGlyph
-            key={`g-${g}-${first.id}`}
-            index={g}
+            key={`g-${first.id}`}
+            id={first.id}
             x={group.x}
             y={box.y}
             h={box.h}
@@ -309,10 +364,12 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
   }
 
   const markerColor = (color?: string) => theme.visualization.getColorByName(color || 'text');
-  const hoverGroup = hover?.target.kind === 'group' ? clusters.groups[hover.target.index] : undefined;
+  // What is hovered, if a refresh left it there.
+  const hoverIndex = hover?.target.kind === 'event' ? indexOf.get(hover.target.id) : undefined;
+  const hoverGroup = hover?.target.kind === 'group' ? groupOf.get(hover.target.id) : undefined;
   const hoverBox =
-    hover?.target.kind === 'event'
-      ? boxes[hover.target.index]
+    hoverIndex !== undefined
+      ? boxes[hoverIndex]
       : hoverGroup
         ? {
             ...boxes[hoverGroup.top],
@@ -417,7 +474,7 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
           style={{ left: selection.from, width: selection.to - selection.from, height }}
         />
       )}
-      {hover && !drawer && (
+      {hover && (hoverIndex !== undefined || hoverGroup) && !drawerContent && (
         // In a portal, so that the panel does not cut it; on the side of the pointer with the most room.
         <Portal>
           <div
@@ -428,13 +485,13 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
               transform: `translate(${hover.x > window.innerWidth / 2 ? 'calc(-100% - 12px)' : '12px'}, ${hover.y > window.innerHeight / 2 ? 'calc(-100% - 12px)' : '12px'})`,
             }}
           >
-            {hover.target.kind === 'event' ? (
+            {hoverIndex !== undefined ? (
               <EventTooltip
-                event={events[hover.target.index]}
-                laneLabel={laneOf(hover.target.index)}
-                color={colors[hover.target.index]}
+                event={events[hoverIndex]}
+                laneLabel={laneOf(hoverIndex)}
+                color={colors[hoverIndex]}
                 timeZone={timeZone}
-                delta={deltaOf(hover.target.index)}
+                delta={deltaOf(hoverIndex)}
               />
             ) : (
               hoverGroup && (
@@ -448,9 +505,9 @@ export const TimelinePanel = (props: PanelProps<EventTimelineOptions>) => {
           </div>
         </Portal>
       )}
-      {drawer && (
+      {drawerContent && (
         <DetailDrawer
-          content={drawer}
+          content={drawerContent}
           events={events}
           colors={colors}
           laneOf={laneOf}

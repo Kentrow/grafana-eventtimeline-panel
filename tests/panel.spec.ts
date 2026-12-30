@@ -133,3 +133,40 @@ test('hides the events of a type from the legend, and shows them again', async (
   await toggle.click();
   await expect(panel.getByTestId('event')).toHaveCount(17);
 });
+
+test('closes the drawer of an event that a new time range leaves out, without error', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelByTitle('Incident story').locator;
+  // The last Syslog event, without a link: a click opens its card in the drawer.
+  await panel.getByRole('img', { name: /^configuration changed by pipeline on ge-0\/0\/1,/ }).click();
+  await expect(page.getByTestId('detail-drawer')).toContainText('configuration changed by pipeline');
+  await dashboardPage.timeRange.set({ from: '2026-10-30 09:30:00', to: '2026-10-30 10:07:00' });
+  await expect(panel.getByRole('img', { name: /^configuration changed by jdupont on ge-0\/0\/1,/ })).toBeVisible();
+  await expect(page.getByTestId('detail-drawer')).toHaveCount(0);
+  await expect(panel).not.toContainText('An unexpected error happened');
+});
+
+test('moves the marker when the variable of its time changes', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelByTitle('Incident story').locator;
+  const start = panel.getByTestId('marker').filter({ hasText: 'Incident start' }).locator('text');
+  const before = await start.getAttribute('x');
+  // The textbox of the variable, next to its label in the variables bar.
+  const label = dashboardPage.getByGrafanaSelector(
+    dashboardPage.ctx.selectors.pages.Dashboard.SubMenu.submenuItemLabels('Incident start')
+  );
+  const variable = label.locator('xpath=..').locator('input');
+  await variable.fill('2026-10-30T10:30:00Z');
+  await variable.press('Enter');
+  await expect(start).not.toHaveAttribute('x', before!);
+});
